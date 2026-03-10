@@ -1,0 +1,57 @@
+//LG6.1//
+version = 6.1
+infile 'C:\Users\diana\OneDrive\Documents\GitHub\Thesis\lpa\indices_standardized.dat' quote = double
+
+
+
+model
+options
+   maxthreads=all;
+   algorithm 
+      tolerance=1e-008 emtolerance=0,01 emiterations=250 nriterations=50 ;
+   startvalues
+      seed=0 sets=1000 tolerance=1e-005 iterations=100;
+   bayes
+      categorical=1 variances=1 latent=1 poisson=1;
+   montecarlo
+      seed=0 sets=0 replicates=500 tolerance=1e-008;
+   quadrature  nodes=10;
+   missing  excludeall;
+   output      
+      parameters=effect 
+	standarderrors 
+	classification
+	profile 
+	reorderclasses 
+	estimatedvalue=model 
+	probmeans 
+      bivariateresiduals 
+	iterationdetails;
+	
+
+
+variables 
+groupid external_id;  
+// HERE REPLACE WITH YOUR INDICES
+   dependent assessment_sd continuous, mahalanobis_dist continuous, robustpca_dist continuous, anto_violations nominal,  
+average_response_time continuous, longstring_count continuous, mode_count continuous;
+   latent
+      Lvl2Class group nominal 1, 
+      Lvl1Profile nominal 4;
+equations
+   Lvl2Class <- 1;
+   Lvl1Profile <- 1 | Lvl2Class;
+
+   // HERE REPLACE WITH YOUR INDICES
+   assessment_sd <- 1 + Lvl1Profile;
+   anto_violations <- 1 + Lvl1Profile;
+   average_response_time <- 1 + Lvl1Profile;
+   longstring_count <- 1 + Lvl1Profile; mode_count <- 1 + Lvl1Profile;
+assessment_sd |Lvl1Profile;
+mahalanobis_dist |Lvl1Profile;
+robustpca_dist |Lvl1Profile;
+average_response_time |Lvl1Profile;
+longstring_count |Lvl1Profile;
+mode_count |Lvl1Profile;
+end model
+
