@@ -271,7 +271,7 @@ pacman::p_load("dplyr", "tidyr", "here", "ggplot2", "depmixS4", "tidyLPA",
                "tidiverse","viridis")
 
 # load the data with the indices
-data <- readRDS("df_indices.RDS")
+data <- readRDS("lpa/df_indices.RDS")
 #also load dfa coefficients if not already done
 wp_rel <- readRDS('rel_coef/dfa_omega_pp.rds')
 
@@ -346,4 +346,46 @@ ggplot(dfa_omega_pp, aes(x = omega_pa, y = omega_na)) +
        y = expression(omega["NA"]^w)) + 
   ggpubr::stat_cor()
 
-=======
+
+# correlate dfa with individual indices (correlation matrix for all variables); keep 2 digits
+cor_matrix <- round(cor(final[,-which(names(final) == 'id')],
+                  use = 'pairwise.complete.obs'), digits = 2)
+# view cor matrix
+cor_matrix
+
+# long format
+final_long <- final %>%
+  pivot_longer(cols = c(assess_sd_m, mahal_dist_m, pca_dist_m,
+                        anto_m, rt_m, mode_m, longstring_m), 
+               names_to = 'index',
+               values_to = 'value')
+
+# plot scatterplot grids for reliability PA and CR indices
+ggplot(final_long, aes(x= value, y = omega_pa)) + 
+  geom_point(size = 0.5, shape = 19, position = position_jitter(width = 0.02, height = 0.02)) + 
+  #geom_abline(linewidth = 2) +
+  geom_smooth(method = 'lm', color = 'red') +
+  facet_wrap(~index, scales = 'free_x') +
+  labs(x = 'Careless Responding Index',
+       y = 'DFA reliability for PA Items',
+       title = 'Correlation between CR indices and Reliability for PA') +
+    ggpubr::stat_cor(method = 'pearson',
+                     label.x = Inf,
+                     label.y = Inf,
+                     hjust = 1,
+                     vjust = 8, color = 'red') 
+
+# plot scatterplot grids for reliability NA and CR indices
+ggplot(final_long, aes(x= value, y = omega_na)) + 
+  geom_point(size = 0.5, shape = 19, position = position_jitter(width = 0.02, height = 0.02)) + 
+  # geom_abline(linewidth = 2) +
+  geom_smooth(method = 'lm', color = 'blue') +
+  facet_wrap(~index, scales = 'free_x') +
+  labs(x = 'Careless Responding Index',
+       y = 'DFA reliability for NA Items',
+       title = 'Correlation between CR indices and Reliability for NA') +
+  ggpubr::stat_cor(method = 'pearson',
+                   label.x = Inf,
+                   label.y = Inf,
+                   hjust = 1,
+                   vjust = 8, color = 'blue') 
