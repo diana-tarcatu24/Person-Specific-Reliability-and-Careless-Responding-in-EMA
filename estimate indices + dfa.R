@@ -51,129 +51,47 @@ data <- data |>
 ema_items <-  c("sad_d", "stressed_d", "overwhelm_d", "nervous_d", "ruminate_d", "irritable_d", "cheerful_d", "motivated_d", "relaxed_d")
 rt_ema_items <- paste0("rt_", ema_items)
 
-# Analysis
-
-# We first define a list of all individual indices and their relevant parameters. This depends on `sd_within_assessment` being the first, to have no implicit missingness when using `left_join()` later below.
-# Define the functions and their parameters
-index_functions <- list(
-  sd_within_assessment = list(
-    func = calc_within_assessment_sd,
-    args = list(
-      items = ema_items,
-      id_col = "external_id"
-    )
-  ),
-  mahalanobis = list(
-    func = calc_indicator_mahalanobis,
-    args = list(items = ema_items)
-  ),
-  robust_pca = list(
-    func = calc_indicator_rob_PCA_orthogonal_distance,
-    args = list(items = ema_items)
-  ),
-  psychometric_antonym = list(
-    func = calc_psychometric_antonym_violations,
-    args = list(
-      items = ema_items,
-      antonym_pair = c("stressed_d", "relaxed_d"),
-      # cor_threshold = 0.45,
-      antonym_maxvalue_threshold = 4
-    )
-  ),
-  mean_response_times = list(
-    func = calc_summary_response_times,
-    args = list(items = rt_ema_items, summary = "mean")
-  ),
-  sd_response_times = list(
-    func = calc_summary_response_times,
-    args = list(items = rt_ema_items, summary = "sd")
-  ),
-  
-  items_at_mode = list(
-    func = calc_mode_percentage,
-    args = list(
-      items = ema_items,
-      id_col = "external_id"
-    )
-  ),
-  longstring = list(
-    func = calc_longstring_counts, 
-    args = list(
-      items = ema_items, 
-      rt_items = rt_ema_items
-    )
+# Convert rt variables to correct format instead of character
+data <- data %>%
+  mutate(
+    across(all_of(rt_ema_items), ~ gsub("T", " ", .x)),
+    across(all_of(rt_ema_items), ~ gsub("Z", "", .x))
   )
-)
 
-## Full Analysis Individual Indices
-#We split the full data set into multiple chunks for easier computation: 
-# get list of ids
-unique_ids <- data |> 
-  distinct(external_id) |> 
-  pull(external_id)
+# Analysis
+# Individually define all indices (call functions for each separately)
+sd_within_assessment <- calc_within_assessment_sd(data = data, 
+                                          items = ema_items)
+mahalanobis <- calc_indicator_mahalanobis(data = data, 
+                                          items = ema_items)
+robust_pca <- calc_indicator_rob_PCA_orthogonal_distance(data = data, 
+                                          items = ema_items)
+psychometric_antonym <- calc_psychometric_antonym_violations(data = data, 
+                                          items = ema_items,
+                                          antonym_pair = c("stressed_d", "relaxed_d"),
+                                          # cor_threshold = 0.45,
+                                          antonym_maxvalue_threshold = 4)
+mean_response_times <- calc_summary_response_times(data = data, 
+                                          items = rt_ema_items,
+                                          summary = "mean")
+sd_response_times <- calc_summary_response_times(data = data, 
+                                                   items = rt_ema_items,
+                                                   summary = "sd")
+items_at_mode <- calc_mode_percentage(data = data, 
+                                          items = ema_items)
+longstring <- calc_longstring_counts(data = data, 
+                                          items = ema_items,
+                                     rt_items = rt_ema_items)
 
-# create chunk labels
-num_per_group <- 50
-num_groups <- ceiling(length(unique_ids) / num_per_group)
-group_labels <- rep(1:num_groups, each = num_per_group)[seq_along(unique_ids)]
-
-# map external_ids to groups
-id_groups <- data.frame(external_id = unique_ids, group = group_labels)
-data_grouped <- data |> left_join(id_groups, by = "external_id")
-
-# Split into a list of dataframes, one for each group
-data_subsets <- split(data_grouped, data_grouped$group)
-
-df_indices_list <- list()
-
-time_before <- Sys.time()
-
-# Process each chunk
-for (i in seq(num_groups)) {
-  cat("Processing chunk", i, "of", num_groups, "\n")
-  
-  chunk_data <- data_subsets[[i]]
-  
-  # calculate and combine indices for the current chunk
-  indices <- index_functions |>
-    purrr::map(
-      .f = function(x) {
-        do.call(x$func, c(list(data = chunk_data), x$args))
-      }
-    )
-  
-  chunk_indices <- indices |>
-    purrr::reduce(
-      .f = function(x, y) {
-        x |>
-          left_join(y, by = c("external_id", "counter"))
-      }
-    ) |>
-    dplyr::mutate(mode_count = if_else(is.nan(mode_count), NA, mode_count)) |>
-    dplyr::rename(k_values = kValues)
-  
-  # convert proportions to absolute numbers
-  chunk_indices <- chunk_indices |>
-    mutate(longstring_count = as.integer(longstring_count * length(ema_items)),
-           mode_count = as.integer(mode_count * length(ema_items)))
-  
-  
-  df_indices_list[[i]] <- chunk_indices
-}
-
-time_diff <- Sys.time() - time_before
-# ~30mins.
-
-# Combine all chunk results
-df_indices <- df_indices_list |>
-  purrr::reduce(
-    .f = function(x, y) {
-      x |>
-        bind_rows(y, .id = "chunk_id")
-    }
-  ) |> 
-  select(-chunk_id) |> 
-  arrange(external_id, counter)
+# join all indices in one dataframe
+df_indices <- sd_within_assessment %>%
+  left_join(mahalanobis, by = c('external_id', 'counter')) %>%
+  left_join(robust_pca, by = c('external_id', 'counter')) %>%
+  left_join(psychometric_antonym, by = c('external_id', 'counter')) %>%
+  left_join(mean_response_times, by = c('external_id', 'counter')) %>%
+  left_join(sd_response_times, by = c('external_id', 'counter')) %>%
+  left_join(items_at_mode, by = c('external_id', 'counter')) %>%
+  left_join(longstring, by = c('external_id', 'counter'))
 
 # save results
 saveRDS(df_indices,'df_indices_.RDS')

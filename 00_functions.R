@@ -97,8 +97,9 @@ calc_indicator_rob_PCA_orthogonal_distance <- function(data,
                                                        items,
                                                        id_col = "external_id",
                                                        counter_col = "counter") {
-  ## Note: The robust PCA calculates the optimal number of principal components to compute for every participants
+  
   robustpca.results <- do.call(rbind, lapply(split(data, data[[id_col]]), function(df) {
+    
     # Select the relevant question columns and convert to matrix
     question_data <- df |>
       dplyr::select(dplyr::all_of(id_col), dplyr::all_of(counter_col), dplyr::all_of(items)) |>
@@ -106,40 +107,36 @@ calc_indicator_rob_PCA_orthogonal_distance <- function(data,
       na.omit() |> 
       data.matrix()
     
-    # Initialize distances and kValues with NA, matching row count of data with NA's removed
+    # Initialize distances and kValues
     distances <- rep(NA, nrow(question_data))
     kValues <- rep(NA, nrow(question_data))
     
-    
-    if (nrow(question_data) > 1) { # Check if enough data remains
-      # Use tryCatch to handle potential errors during PcaHubert
+    if (nrow(question_data) > 1) {
       tryCatch({
         output <- PcaHubert(question_data, kmax = length(items))
         
-        # Fill in distances and kValues
         distances <- output$od
-        kValues<- output$k
+        kValues <- output$k
         
       }, error = function(e) {
-        message("Error in PcaHubert calculation for external_id: ", unique(df[[id_col]]), " - Replacing with NA")
-        # NAs are already in place, so no need to modify distances/kValues
+        message("Error in PcaHubert calculation for external_id: ", unique(df[[id_col]]))
       })
-      
     }
     
-    # Store results
+    df_clean <- df |>
+      dplyr::select(dplyr::all_of(id_col), dplyr::all_of(counter_col), dplyr::all_of(items)) |>
+      dplyr::mutate(dplyr::across(dplyr::all_of(items), as.numeric)) |> 
+      na.omit()
+    
     data.frame(
-      external_id = question_data[, id_col], 
-      counter = question_data[, counter_col],
+      external_id = df_clean[[id_col]], 
+      counter = df_clean[[counter_col]],
       robustpca_dist = distances,
       kValues = kValues
     )
   }))
-  # fix issue with id column column
+  
   robustpca.results <- robustpca.results |>
-    dplyr::select(!dplyr::all_of(id_col)) |> 
-    tibble::rownames_to_column(var = id_col) |> 
-    dplyr::mutate(external_id = gsub("\\..*", "", id_col)) |> 
     dplyr::mutate(counter = as.integer(counter))
   
   return(robustpca.results)
@@ -417,258 +414,5 @@ calc_longstring_counts <- function(data,
   
   return(result)
   
-}
-
-
-
-# Carelessness Analysis Helpers --------------------------------------------
-# flagging response as careless
-flag_careless <- function(df, cutoffs) {
-  df |>
-    mutate(
-      flag_sd_within = assessment_sd < cutoffs$sd_within_cutoff,
-      flag_average_response_time = average_response_time < cutoffs$average_response_time_cutoff,
-      flag_sd_response_time = sd_response_time < cutoffs$sd_response_time_cutoff,
-      flag_longstring = longstring_count > cutoffs$longstring_cutoff,
-      flag_mode = mode_count > cutoffs$mode_cutoff,
-      flag_anto = anto_violations > cutoffs$anto_cutoff
-    ) |>
-    mutate(spec_id = paste0("spec_", "sd_", cutoffs$sd_within_cutoff, "_",
-                            "avg_rt_",  cutoffs$average_response_time_cutoff, "_",
-                            "sd_rt_",  cutoffs$sd_response_time_cutoff, "_",
-                            "long_",  cutoffs$longstring_cutoff, "_",
-                            "mode_",  cutoffs$mode_cutoff, "_",
-                            "anto_", cutoffs$anto_cutoff))
-}
-
-# compute similarity in each combination of the multiverse
-compute_similarities <- function(flag_list, lpa_res, irt_res,
-                                 lpa_attentive_profile = 2,
-                                 irt_attentive_profile = 1) {
-  imap(flag_list, function(flag_df, i) {
-    cat("Processing iteration", i, "of", length(flag_list), "\n")
-    
-    df_indices_models <- lpa_res |>
-      left_join(irt_res, by = c("external_id", "counter")) |>
-      left_join(flag_df, by = c("external_id", "counter")) |>
-      mutate(across(where(is.logical), ~ as.integer(.))) |>
-      # convert to binary
-      mutate(
-        flag_lpa = ifelse(LPA_profile != lpa_attentive_profile , 1, 0),
-        flag_irt = ifelse(mixtureIRT == irt_attentive_profile, 0, 1),
-        flag_sum1 = ifelse(flag_sum == 0, 0, 1),
-        flag_sum2 = ifelse(flag_sum < 2, 0, 1)
-      ) |>
-      select(contains("flag"))
-    
-    # computing jaccard similarity
-    jaccard_matrix <- vegan::vegdist(
-      t(df_indices_models),
-      na.rm = TRUE,
-      method = "jaccard",
-      binary = TRUE
-    )
-    jaccard_matrix <- as.matrix(jaccard_matrix)
-    
-    # convert dissimilarity to similarity
-    jaccard_sim_matrix <- 1 - jaccard_matrix
-    diag(jaccard_sim_matrix) <- 1
-    
-    list(
-      n_careless_sum1 = sum(df_indices_models$flag_sum1 != 0, na.rm = TRUE),
-      n_careless_sum2 = sum(df_indices_models$flag_sum2 != 0, na.rm = TRUE),
-      n_careless_lpa = sum(df_indices_models$flag_lpa, na.rm = TRUE),
-      n_careless_irt = sum(df_indices_models$flag_irt, na.rm = TRUE),
-      jaccard_similarity1_lpa = jaccard_sim_matrix[["flag_sum1", "flag_lpa"]],
-      jaccard_similarity1_irt = jaccard_sim_matrix[["flag_sum1", "flag_irt"]],
-      jaccard_similarity2_lpa = jaccard_sim_matrix[["flag_sum2", "flag_lpa"]],
-      jaccard_similarity2_irt = jaccard_sim_matrix[["flag_sum2", "flag_irt"]]
-    )
-  })
-}
-
-
-# Visualization helpers ---------------------------------------------------
-theme_bs <- function(){
-  # add google font
-  sysfonts::font_add_google("News Cycle", "news")
-  # use showtext
-  showtext::showtext_auto()
-  
-  # theme
-  ggplot2::theme_minimal(base_family = "news") +
-    ggplot2::theme(
-      # remove minor grid
-      panel.grid.minor = ggplot2::element_blank(),
-      # Title and Axis Texts
-      plot.title = ggplot2::element_text(face = "plain",
-                                         size = 22,
-                                         hjust = 0.5),
-      plot.subtitle = ggplot2::element_text(size = 16,
-                                            hjust = 0.5),
-      axis.text.x = ggplot2::element_text(face = "plain", size = 18),
-      axis.title.x = ggplot2::element_text(face = "plain", size = 18),
-      axis.text.y = ggplot2::element_text(face = "plain", size = 18),
-      axis.title.y = ggplot2::element_text(face = "plain", size = 18),
-      axis.line = element_line(colour = "#6d6d6e"),
-      
-      # Faceting
-      strip.text = ggplot2::element_text(face = "plain",
-                                         size = 20,
-                                         hjust = 0.5),
-      strip.text.x.top = ggplot2::element_text(face = "plain", 
-                                               size = 20,
-                                               hjust = 0.5),
-      # strip.text.y = element_blank(),
-      strip.background = ggplot2::element_rect(fill = NA, color = NA),
-      # Grid
-      panel.grid = ggplot2::element_line(colour = "#F3F4F5"),
-      # Legend
-      legend.title = ggplot2::element_text(face = "plain"),
-      legend.position = "top",
-      legend.justification = 1,
-      # Panel/Facets
-      panel.spacing.x = ggplot2::unit(1.25, "lines"),
-      panel.spacing.y = ggplot2::unit(1.25, "lines"),
-      # Remove vertical grid lines
-      panel.grid.major.x = ggplot2::element_blank()
-      
-    )
-}
-
-### For the multiverse
-plot_correlation <- function(mv_res) {
-  mv_res |> 
-    dplyr::arrange(correlation) |> 
-    dplyr::mutate(iteration = dplyr::row_number()) |>
-    ggplot(aes(x = iteration, y = correlation)) + 
-    geom_point(size = 0.8) +
-    theme_bs() +
-    labs(x = "", y = "Correlation")
-}
-
-plot_similarity <- function(mv_res, model, hurdle = "single") {
-  if(model == "lpa"){
-    if(hurdle == "single"){
-      outcome <- "jaccard_similarity1_lpa"
-    } else if(hurdle == "double"){
-      outcome <- "jaccard_similarity2_lpa"
-    }
-  } else if(model == "irt"){
-    if(hurdle == "single"){
-      outcome <- "jaccard_similarity1_irt"
-    } else if(hurdle == "double"){
-      outcome <- "jaccard_similarity2_irt"
-    }
-  }
-  
-  mv_res |> 
-    dplyr::arrange(!!sym(outcome)) |> 
-    dplyr::mutate(iteration = dplyr::row_number()) |>
-    ggplot(aes(x = iteration, y = !!sym(outcome))) + 
-    geom_point(size = 0.8) +
-    theme_bs() +
-    labs(x = "", y = "Similarity")
-}
-
-plot_specification <- function(mv_res, 
-                               type = "cor",
-                               hurdle = "single",
-                               model = NULL) {
-  if(type == "cor"){
-    if(hurdle == "single"){
-      outcome <- "correlation_1plus"
-    } else if (hurdle == "double"){
-      outcome <- "correlation_2plus"
-    }
-  } else if (type == "similarity"){
-    if(model == "lpa"){
-      if(hurdle == "single"){
-        outcome <- "jaccard_similarity1_lpa"
-      } else if (hurdle == "double"){
-        outcome <- "jaccard_similarity2_lpa"
-      }
-      
-    } else if(model == "irt"){
-      if(hurdle == "single"){
-        outcome <- "jaccard_similarity1_irt"
-      } else if (hurdle == "double"){
-        outcome <- "jaccard_similarity2_irt"
-      }
-    }
-  }
-  
-  
-  mv_res |> 
-    dplyr::arrange(!!sym(outcome)) |> 
-    dplyr::mutate(iteration = dplyr::row_number()) |>
-    dplyr::mutate(
-      sd_within_level = case_when(
-        sd_within_cutoff == 0.75 ~ "low",
-        sd_within_cutoff == 1 ~ "medium", 
-        sd_within_cutoff == 1.25 ~ "high"
-      ),
-      avg_rt_level = case_when(
-        average_response_time_cutoff == 1 ~ "low",
-        average_response_time_cutoff == 1.5 ~ "medium",
-        average_response_time_cutoff == 2 ~ "high"
-      ),
-      sd_rt_level = case_when(
-        sd_response_time_cutoff == 0.4 ~ "low",
-        sd_response_time_cutoff == 0.6 ~ "medium",
-        sd_response_time_cutoff == 1 ~ "high"
-      ),
-      longstring_level = case_when(
-        longstring_cutoff == 6 ~ "low",
-        longstring_cutoff == 7 ~ "medium",
-        longstring_cutoff == 8 ~ "high"
-      ),
-      mode_level = case_when(
-        mode_cutoff == 5 ~ "low",
-        mode_cutoff == 6 ~ "high"
-      )
-    ) |>
-    # remove non-varying column
-    dplyr::select(!anto_cutoff) |> 
-    tidyr::pivot_longer(cols = c(sd_within_level, avg_rt_level, sd_rt_level, 
-                                 longstring_level, mode_level),
-                        values_to = "value", names_to = "specification") |>
-    dplyr::mutate(specification = dplyr::case_match(specification,
-                                                    "sd_within_level" ~ "SD Within",
-                                                    "avg_rt_level" ~ "Avg RT",
-                                                    "sd_rt_level" ~ "SD RT", 
-                                                    "longstring_level" ~ "Longstring",
-                                                    "mode_level" ~ "Mode")) |> 
-    dplyr::mutate(specification = as.factor(specification)) |> 
-    dplyr::mutate(value = forcats::fct_relevel(value, "low", "medium", "high")) |> 
-    ggplot(aes(x = iteration, y = 1, color = value)) + 
-    geom_point(shape = 124, size = 15) +
-    scale_y_continuous(limits = c(0.99, 1.01), expand = c(0,0)) +
-    theme_bs() +
-    scale_color_manual(values = c("low" = "#2166AC", "medium" = "lightblue", "high" = "#B2182B")) +
-    facet_wrap(specification~., ncol = 1, strip.position = "left") +
-    labs(y = "", x = "Iteration", color = "Cutoff Level") +
-    theme(axis.ticks.y = element_blank(),
-          axis.text.y = element_blank(),
-          panel.grid.major.y = element_blank(),
-          panel.grid.minor.y = element_blank(),
-          panel.spacing.y = unit(0, "lines"),
-          axis.line = element_blank(),
-          legend.text = element_text(size = rel(1.3)),
-          legend.title = element_text(size = rel(1.3)),
-          strip.text = element_text(size = rel(1.4)),
-          axis.text.x = element_text(size = rel(1.2)),
-          axis.title.x = element_text(size = rel(1.3)))
-}
-
-# A function factory for getting integer y-axis values.
-# (https://gist.github.com/jhrcook/eb7b63cc57c683a6eb4986c4107a88ec)
-integer_breaks <- function(n = 5, ...) {
-  fxn <- function(x) {
-    breaks <- floor(pretty(x, n, ...))
-    names(breaks) <- attr(breaks, "labels")
-    breaks
-  }
-  return(fxn)
 }
 
