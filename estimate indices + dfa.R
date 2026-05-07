@@ -38,7 +38,7 @@ library(psych)
 library(lavaan)
 library(dplyr)
 
-# source functions necessary for estimating indices
+# source functions necessary for estimating indices and dfa
 source('00_functions.R')
 
 # Load data stage 2
@@ -135,6 +135,9 @@ warnd_pa_exclude50 <- names(which(compliance_pa < 50))
 # Subset: participants that completed 50 or more days including NAs
 warnd_pa_50 <- warnd_pa[!(warnd_pa$external_id %in% warnd_pa_exclude50), ]
 
+# View how many participants are left PA
+length(unique(warnd_pa_50$external_id)) #1168
+
 # Create time variable that is increasing pa
 warnd_pa_50 <- warnd_pa_50 %>%
   arrange(external_id, date, prompt_num) %>%
@@ -147,6 +150,9 @@ warnd_na_exclude50 <- names(which(compliance_na < 50))
 # Create subsets of data
 # Subset: participants that completed 50 or more days including NAs
 warnd_na_50 <- warnd_na[!(warnd_na$external_id %in% warnd_na_exclude50), ]
+
+# View how many participants are left NA
+length(unique(warnd_na_50$external_id)) #1168
 
 # Create time variable that is increasing na
 warnd_na_50 <- warnd_na_50 %>%
@@ -170,9 +176,6 @@ warnd_na_50 <- warnd_na_50[!(warnd_na_50$external_id %in% bad_id_na),]
 
 # note: to see the id of the participants, use (e.g.):
 # unique(warnd_pa_50$external_id)[114]
-
-# source dfa functions
-source('aux_pfa.R')
 
 #run dfa function 
 dfa_omega_pa <- esm_dfa_omega(data = warnd_pa_50, idlab = 'external_id', timelab = 'time', items = pa)
@@ -212,6 +215,10 @@ theme_set(theme_bw() +
 
 dfa_omega_pp <- readRDS("rel_coef/dfa_omega_pp.rds")
 
+# See how many complete cases there are for the omega estimates (both PA and NA estimate present)
+sum(complete.cases(dfa_omega_pp)) #1109
+
+# Create histograms to view the distributions of omega for PA, then NA
 ggplot(dfa_omega_pp, aes(x = omega_pa)) + 
   geom_histogram(aes(y = after_stat(density))) +
   geom_density(linewidth = 2) + 
@@ -223,3 +230,14 @@ ggplot(dfa_omega_pp, aes(x = omega_na)) +
   geom_density(linewidth = 2) + 
   labs(x = expression(omega["NA"]^w),
        y = "Density")
+
+cor(dfa_omega_pp$omega_pa, dfa_omega_pp$omega_na, use = "pair")
+
+# Create scatterplot of the PA and NA omegas
+ggplot(dfa_omega_pp, aes(x = omega_pa, y = omega_na)) +
+  geom_point(size = 2, shape = 19) +
+  geom_abline(linewidth = 2) +
+  labs(x = expression(omega["PA"]^w),
+       y = expression(omega["NA"]^w)) + 
+  ggpubr::stat_cor()
+
