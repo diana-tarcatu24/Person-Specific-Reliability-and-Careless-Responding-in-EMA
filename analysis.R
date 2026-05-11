@@ -57,7 +57,7 @@ final_long <- final %>%
 ggplot(final_long, aes(x= mean, y = med)) + 
   geom_point(size = 0.5, shape = 19, position = position_jitter(width = 0.02, height = 0.02)) + 
   #geom_abline(linewidth = 2) +
-  geom_smooth(method = 'lm', color = 'green') +
+  geom_smooth(method = 'lm', color = 'tan4') +
   facet_wrap(~index, scales = 'free') +
   labs(x = 'Mean',
        y = 'Median',
@@ -66,7 +66,7 @@ ggplot(final_long, aes(x= mean, y = med)) +
                    label.x = Inf,
                    label.y = Inf,
                    hjust = 1.5,
-                   vjust = 2, color = 'green') 
+                   vjust = 1.3, color = 'tan4') 
 
 
 ### compliance for the affect items for all participants ###
@@ -109,25 +109,25 @@ dfa_omega_pp <- readRDS("rel_coef/dfa_omega_pp.rds")
 summary(dfa_omega_pp)
 
 ggplot(dfa_omega_pp, aes(x = omega_pa)) + 
-  geom_histogram(aes(y = after_stat(density))) +
-  geom_density(linewidth = 2) + 
+  geom_histogram(aes(y = after_stat(density)), fill = 'khaki4') +
+  geom_density(linewidth = 2, color = 'khaki') + 
   labs(x = expression(omega[PA]^w),
        y = "Density")
 
 ggplot(dfa_omega_pp, aes(x = omega_na)) + 
-  geom_histogram(aes(y = after_stat(density))) +
-  geom_density(linewidth = 2) + 
+  geom_histogram(aes(y = after_stat(density)), fill = 'lightcyan4') +
+  geom_density(linewidth = 2, color = 'lightblue') + 
   labs(x = expression(omega["NA"]^w),
        y = "Density")
 
 cor(dfa_omega_pp$omega_pa, dfa_omega_pp$omega_na, use = "pair")
 
 ggplot(dfa_omega_pp, aes(x = omega_pa, y = omega_na)) +
-  geom_point(size = 2, shape = 19) +
-  geom_abline(linewidth = 2) +
+  geom_point(size = 2, shape = 19, color = ) +
+  geom_abline(linewidth = 2, color = 'seagreen4') +
   labs(x = expression(omega["PA"]^w),
        y = expression(omega["NA"]^w)) + 
-  ggpubr::stat_cor()
+  ggpubr::stat_cor(color = 'seagreen4')
 
 
 # correlate dfa with individual indices (correlation matrix for all variables); keep 2 digits
@@ -153,8 +153,7 @@ final_long_med <- final %>%
 # plot scatterplot grids for reliability PA and CR indices
 ggplot(final_long_mean, aes(x= value, y = omega_pa)) + 
   geom_point(size = 0.5, shape = 19, position = position_jitter(width = 0.02, height = 0.02)) + 
-  #geom_abline(linewidth = 2) +
-  geom_smooth(method = 'lm', color = 'red') +
+  geom_smooth(method = 'lm', color = 'yellow2') +
   facet_wrap(~index, scales = 'free') +
   labs(x = 'Careless Responding Index',
        y = 'DFA reliability for PA Items',
@@ -163,13 +162,12 @@ ggplot(final_long_mean, aes(x= value, y = omega_pa)) +
                    label.x = Inf,
                    label.y = Inf,
                    hjust = 1,
-                   vjust = 8, color = 'red') 
+                   vjust = 8, color = 'khaki4') 
 
 # plot scatterplot grids for reliability NA and CR indices
 ggplot(final_long_mean, aes(x= value, y = omega_na)) + 
   geom_point(size = 0.5, shape = 19, position = position_jitter(width = 0.02, height = 0.02)) + 
-  # geom_abline(linewidth = 2) +
-  geom_smooth(method = 'lm', color = 'blue') +
+  geom_smooth(method = 'lm', color = 'lightskyblue4') +
   facet_wrap(~index, scales = 'free') +
   labs(x = 'Careless Responding Index',
        y = 'DFA reliability for NA Items',
@@ -178,5 +176,77 @@ ggplot(final_long_mean, aes(x= value, y = omega_na)) +
                    label.x = Inf,
                    label.y = Inf,
                    hjust = 1,
-                   vjust = 8, color = 'blue') 
+                   vjust = 8, color = 'lightskyblue4') 
+
+# --------------------------------------------------------------
+#------------- ML-LPA DFA correlation --------------------------
+#---------------------------------------------------------------
+# Load complete dataset with the class belongingness too
+# (first need to run the script 'class_belongingness' to have this file)
+data <- readRDS('complete.RDS')
+
+# Need ggplot and dyplr, should be already loaded
+
+# Turn class variable to factor and name the levels
+data$class_label <- factor(
+  data$class_belong,
+  levels = c(1, 2),
+  labels = c("Careful", "Careless")
+)
+
+# Create summary table with frequencies for Level-2 classes
+class_freq <- data %>%
+  count(class_label) %>%
+  mutate(
+    percent = round(100 * n / sum(n), 1),
+    label = paste0(percent, "%")
+  )
+
+# Plot the frequencies of Level-2 classes
+ggplot(class_freq, aes(x = factor(class_label), y = n, fill = factor(class_label))) +
+  geom_bar(stat = "identity") +
+  geom_text(aes(label = label), col = 'darkolivegreen', vjust = -0.5, size = 5) +
+  scale_fill_manual(values = c('darkolivegreen3', 'darkolivegreen4'))+
+  scale_y_continuous(limits = c(0,800)) +
+  labs(
+    x = "Class",
+    y = "Frequency",
+    title = "Frequency of ML-LPA Level-2 Classes"
+  ) +
+  theme_minimal(base_size = 14)+
+  theme(legend.position = 'none')
+
+# Distribution of profiles across classes
+# Make plots in excel for this 
+
+# Correlate class belongingness with omegas
+cor(data$omega_pa, data$class_belong, use = "pair") #-0.06
+cor(data$omega_na, data$class_belong, use = "pair") #-0.20
+
+# Plot to visualize relationship between level-2 class belongingness and omega for PA and NA
+ggplot(data, aes(x = class_label, y = omega_pa, fill = class_label, color = class_label)) +
+  geom_boxplot(color = 'black') +
+  geom_jitter(aes(color = class_label), width = 0.1, alpha = 0.3, size = 1) +
+  scale_fill_manual(values = c('lightgoldenrod','lightgoldenrod3'))+
+  scale_color_manual(values = c('lightblue3','lightblue3'))+
+  labs(
+    x = "ML-LPA Class",
+    y = expression(omega[PA]),
+    title = expression("ML-LPA Class vs. " ~ omega[PA])
+  ) +
+  theme_minimal(base_size = 14)+
+  theme(legend.position = 'none')
+
+ggplot(data, aes(x = class_label, y = omega_na, fill = class_label, color = class_label)) +
+  geom_boxplot(color = 'black') +
+  geom_jitter(aes(color = class_label), width = 0.1, alpha = 0.3, size = 1) +
+  scale_fill_manual(values = c('lightblue3','wheat3'))+
+  scale_color_manual(values = c('palegreen4','palegreen4'))+
+  labs(
+    x = "ML-LPA Class",
+    y = expression(omega['NA']),
+    title = expression("ML-LPA Class vs. " ~ omega['NA'])
+  ) +
+  theme_minimal(base_size = 14)+
+  theme(legend.position = 'none')
 
