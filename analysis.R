@@ -6,7 +6,7 @@ pacman::p_load("dplyr", "tidyr", "here", "ggplot2", "depmixS4", "tidyLPA",
                "tidiverse","viridis")
 
 # load the data with the indices
-data <- readRDS("df_indices_.RDS")
+data <- readRDS("df_indices_counts.RDS")
 #also load dfa coefficients if not already done
 wp_rel <- readRDS('rel_coef/dfa_omega_pp.rds')
 
@@ -23,51 +23,12 @@ indices_pp_mean <- data %>%
             mode_mean = mean(mode_count, na.rm = TRUE),
             longstring_mean = mean(longstring_count, na.rm = TRUE))
 
-#------ MEDIAN
-# Only keep the median per index per participant, so that id is 1 column, and each index per person represents another column
-# each participant will have one row
-indices_pp_med <- data %>%
-  group_by(external_id) %>% 
-  summarise(assess_sd_med = median(assessment_sd, na.rm = TRUE),
-            mahal_dist_med = median(mahalanobis_dist, na.rm = TRUE),
-            pca_dist_med = median(robustpca_dist, na.rm = TRUE),
-            anto_med = median(anto_violations, na.rm = TRUE),
-            rt_mean_med = median(average_response_time, na.rm = TRUE),
-            rt_sd_med = median(sd_response_time, na.rm = TRUE),
-            mode_med = median(mode_count, na.rm = TRUE),
-            longstring_med = median(longstring_count, na.rm = TRUE))
-
 # Merge the reliability and CR variables per person + lpa class belongingess to be added
-indices_pp <- merge(indices_pp_mean, indices_pp_med, by = 'external_id', all = TRUE) #added all = TRUE so all participants are kept even if they have NA in one dataframe but not the other
-final <- merge(indices_pp, wp_rel, by = 'external_id', all = TRUE)
+# indices_pp <- merge(indices_pp_mean, indices_pp_med, by = 'external_id', all = TRUE) #added all = TRUE so all participants are kept even if they have NA in one dataframe but not the other
+final <- merge(indices_pp_mean, wp_rel, by = 'external_id', all = TRUE)
 
 # Inspect 
 summary(final) #1184 participants
-
-# Make scatterplot of the mean and median values -------------
-# long format
-final_long <- final %>%
-  pivot_longer(
-    cols = -c(external_id, omega_pa, omega_na),
-    names_to = c("index", ".value"),
-    names_pattern = "(.*)_(mean|med)"
-  )
-
-# plot scatterplot grid for mean vs median of single indices per person 
-ggplot(final_long, aes(x= mean, y = med)) + 
-  geom_point(size = 0.5, shape = 19, position = position_jitter(width = 0.02, height = 0.02)) + 
-  #geom_abline(linewidth = 2) +
-  geom_smooth(method = 'lm', color = 'tan4') +
-  facet_wrap(~index, scales = 'free') +
-  labs(x = 'Mean',
-       y = 'Median',
-       title = 'Correlation Between Per-Person Means and Medians of CR Single Indices') +
-  ggpubr::stat_cor(method = 'pearson',
-                   label.x = Inf,
-                   label.y = Inf,
-                   hjust = 1.5,
-                   vjust = 1.3, color = 'tan4') 
-
 
 ### compliance for the affect items for all participants ###
 # Load full data
@@ -103,7 +64,7 @@ theme_set(theme_bw() +
                   panel.grid.minor = element_blank(), 
                   axis.line        = element_line(colour = "black")))
 
-df_indices <- readRDS("df_indices_.RDS")
+df_indices <- readRDS("df_indices_counts.RDS")
 dfa_omega_pp <- readRDS("rel_coef/dfa_omega_pp.rds")
 
 summary(dfa_omega_pp)
@@ -123,11 +84,12 @@ ggplot(dfa_omega_pp, aes(x = omega_na)) +
 cor(dfa_omega_pp$omega_pa, dfa_omega_pp$omega_na, use = "pair")
 
 ggplot(dfa_omega_pp, aes(x = omega_pa, y = omega_na)) +
-  geom_point(size = 2, shape = 19, color = ) +
-  geom_abline(linewidth = 2, color = 'seagreen4') +
+  geom_point(size = 2, shape = 19) +
+  geom_abline(linewidth = 2, color = 'palegreen4') +
   labs(x = expression(omega["PA"]^w),
        y = expression(omega["NA"]^w)) + 
-  ggpubr::stat_cor(color = 'seagreen4')
+  scale_x_continuous(limits = c(0,1)) +
+  ggpubr::stat_cor()
 
 
 # correlate dfa with individual indices (correlation matrix for all variables); keep 2 digits
@@ -136,24 +98,17 @@ cor_matrix <- round(cor(final[,-which(names(final) == 'external_id')],
 # view cor matrix
 cor_matrix
 
-# long format for mean and median separately
+# long format for mean
 final_long_mean <- final %>%
   pivot_longer(cols = c(assess_sd_mean, mahal_dist_mean, pca_dist_mean,
                         anto_mean, rt_mean_mean, rt_sd_mean, mode_mean, longstring_mean), 
                names_to = 'index',
                values_to = 'value')
 
-final_long_med <- final %>%
-  pivot_longer(cols = c(assess_sd_med, mahal_dist_med, pca_dist_med,
-                        anto_med, rt_mean_med, rt_sd_med, mode_med, longstring_med), 
-               names_to = 'index',
-               values_to = 'value')
-
-
 # plot scatterplot grids for reliability PA and CR indices
 ggplot(final_long_mean, aes(x= value, y = omega_pa)) + 
   geom_point(size = 0.5, shape = 19, position = position_jitter(width = 0.02, height = 0.02)) + 
-  geom_smooth(method = 'lm', color = 'yellow2') +
+  geom_smooth(method = 'lm', color = 'khaki2') +
   facet_wrap(~index, scales = 'free') +
   labs(x = 'Careless Responding Index',
        y = 'DFA reliability for PA Items',
@@ -162,7 +117,7 @@ ggplot(final_long_mean, aes(x= value, y = omega_pa)) +
                    label.x = Inf,
                    label.y = Inf,
                    hjust = 1,
-                   vjust = 8, color = 'khaki4') 
+                   vjust = 8) 
 
 # plot scatterplot grids for reliability NA and CR indices
 ggplot(final_long_mean, aes(x= value, y = omega_na)) + 
@@ -176,7 +131,7 @@ ggplot(final_long_mean, aes(x= value, y = omega_na)) +
                    label.x = Inf,
                    label.y = Inf,
                    hjust = 1,
-                   vjust = 8, color = 'lightskyblue4') 
+                   vjust = 8) 
 
 # --------------------------------------------------------------
 #------------- ML-LPA DFA correlation --------------------------
@@ -226,12 +181,10 @@ cor(data$omega_na, data$class_belong, use = "pair") #-0.20
 # Plot to visualize relationship between level-2 class belongingness and omega for PA and NA
 ggplot(data, aes(x = class_label, y = omega_pa, fill = class_label, color = class_label)) +
   geom_boxplot(color = 'black') +
-  geom_jitter(aes(color = class_label), width = 0.1, alpha = 0.3, size = 1) +
   scale_fill_manual(values = c('lightgoldenrod','lightgoldenrod3'))+
-  scale_color_manual(values = c('lightblue3','lightblue3'))+
   labs(
     x = "ML-LPA Class",
-    y = expression(omega[PA]),
+    y = expression(omega["PA"]^w),
     title = expression("ML-LPA Class vs. " ~ omega[PA])
   ) +
   theme_minimal(base_size = 14)+
@@ -239,12 +192,10 @@ ggplot(data, aes(x = class_label, y = omega_pa, fill = class_label, color = clas
 
 ggplot(data, aes(x = class_label, y = omega_na, fill = class_label, color = class_label)) +
   geom_boxplot(color = 'black') +
-  geom_jitter(aes(color = class_label), width = 0.1, alpha = 0.3, size = 1) +
   scale_fill_manual(values = c('lightblue3','wheat3'))+
-  scale_color_manual(values = c('palegreen4','palegreen4'))+
   labs(
     x = "ML-LPA Class",
-    y = expression(omega['NA']),
+    y = expression(omega["NA"]^w),
     title = expression("ML-LPA Class vs. " ~ omega['NA'])
   ) +
   theme_minimal(base_size = 14)+

@@ -75,6 +75,13 @@ This section outlines the relevant preprocessing steps for the analysis. The dat
 # load the data with the indices
 data <- readRDS("C:/Users/diana/OneDrive/Documents/GitHub/Thesis/df_indices_.RDS")
 
+# Convert longstring and mode variables to counts instead of proportions (Diana)
+data$longstring_count <- round(data$longstring_count * 9)
+data$mode_count <- round(data$mode_count * 9)
+
+# save df indices with longstring and mode as counts
+saveRDS(data, "df_indices_counts.RDS")
+
 # retain only the data for which we have all indices available
 data <- data[complete.cases(data),]
 
@@ -84,7 +91,7 @@ data <- data %>%
     mode_count = as.numeric(mode_count)
   )
 
-# form me, Diana :), to see how many unique ids are left to go into the ML-LPA
+# from me, Diana :), to see how many unique ids are left to go into the ML-LPA
 length(unique(data$external_id)) #1107
 ```
 
