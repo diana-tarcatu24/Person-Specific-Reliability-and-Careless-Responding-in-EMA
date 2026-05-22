@@ -205,39 +205,3 @@ wp_rel <- readRDS('rel_coef/dfa_omega_pp.rds')
 
 # Summary stats of DFA
 summary(wp_rel)
-
-# visualize DFA
-theme_set(theme_bw() +
-            theme(panel.border     = element_blank(), 
-                  panel.grid.major = element_blank(),
-                  panel.grid.minor = element_blank(), 
-                  axis.line        = element_line(colour = "black")))
-
-dfa_omega_pp <- readRDS("rel_coef/dfa_omega_pp.rds")
-
-# See how many complete cases there are for the omega estimates (both PA and NA estimate present)
-sum(complete.cases(dfa_omega_pp)) #1109
-
-# Create histograms to view the distributions of omega for PA, then NA
-ggplot(dfa_omega_pp, aes(x = omega_pa)) + 
-  geom_histogram(aes(y = after_stat(density))) +
-  geom_density(linewidth = 2) + 
-  labs(x = expression(omega[PA]^w),
-       y = "Density")
-
-ggplot(dfa_omega_pp, aes(x = omega_na)) + 
-  geom_histogram(aes(y = after_stat(density))) +
-  geom_density(linewidth = 2) + 
-  labs(x = expression(omega["NA"]^w),
-       y = "Density")
-
-cor(dfa_omega_pp$omega_pa, dfa_omega_pp$omega_na, use = "pair")
-
-# Create scatterplot of the PA and NA omegas
-ggplot(dfa_omega_pp, aes(x = omega_pa, y = omega_na)) +
-  geom_point(size = 2, shape = 19) +
-  geom_abline(linewidth = 2) +
-  labs(x = expression(omega["PA"]^w),
-       y = expression(omega["NA"]^w)) + 
-  ggpubr::stat_cor()
-

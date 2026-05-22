@@ -180,6 +180,28 @@ omega_pp_inconsistent <- merge(pa_omega_inconsistent, na_omega_inconsistent, by 
 #save as rds
 saveRDS(omega_pp_inconsistent, 'rel_coef/dfa_omega_pp_inconsistent.rds')
 
+# Plots inconsistent
+# Create histograms to view the distributions of omega for PA, then NA
+ggplot(omega_pp_inconsistent, aes(x = omega_pa_inconsistent)) + 
+  geom_histogram(aes(y = after_stat(density)), fill = 'darkolivegreen4') +
+  geom_density(linewidth = 2) + 
+  labs(x = expression(omega[PA]^w),
+       y = "Density")
+
+ggplot(omega_pp_inconsistent, aes(x = omega_na_inconsistent)) + 
+  geom_histogram(aes(y = after_stat(density)), fill = 'darkseagreen') +
+  geom_density(linewidth = 2) + 
+  labs(x = expression(omega["NA"]^w),
+       y = "Density")
+
+# Create scatterplot of the PA and NA omegas
+ggplot(omega_pp_inconsistent, aes(x = omega_pa_inconsistent, y = omega_na_inconsistent)) +
+  geom_point(size = 2, shape = 19) +
+  geom_abline(linewidth = 2, color = 'darkseagreen4') +
+  labs(x = expression(omega["PA"]^w),
+       y = expression(omega["NA"]^w)) + 
+  ggpubr::stat_cor()
+
 #----------------------------------------------
 # Run DFA for removal of invariable profile -----------
 #-------------------------------------
@@ -259,6 +281,29 @@ omega_pp_invariable <- merge(pa_omega_invariable, na_omega_invariable, by = 'ext
 #save as rds
 saveRDS(omega_pp_invariable, 'rel_coef/dfa_omega_pp_invariable.rds')
 
+# Plots invariable
+# Create histograms to view the distributions of omega for PA, then NA
+ggplot(omega_pp_invariable, aes(x = omega_pa_invariable)) + 
+  geom_histogram(aes(y = after_stat(density)), fill = 'darkslategray3') +
+  geom_density(linewidth = 2) + 
+  labs(x = expression(omega[PA]^w),
+       y = "Density")
+
+ggplot(omega_pp_invariable, aes(x = omega_na_invariable)) + 
+  geom_histogram(aes(y = after_stat(density)), fill = 'darkslategray4') +
+  geom_density(linewidth = 2) + 
+  labs(x = expression(omega["NA"]^w),
+       y = "Density")
+
+# Create scatterplot of the PA and NA omegas
+ggplot(omega_pp_invariable, aes(x = omega_pa_invariable, y = omega_na_invariable)) +
+  geom_point(size = 2, shape = 19) +
+  geom_abline(linewidth = 2, color = 'darkslategray') +
+  labs(x = expression(omega["PA"]^w),
+       y = expression(omega["NA"]^w)) + 
+  ggpubr::stat_cor()
+
+
 #----------------------------------------------
 # Run DFA for removal of SlowRT profile -----------
 #-------------------------------------
@@ -319,13 +364,6 @@ rm(warnd_pa_exclude50, warnd_na_exclude50, warnd_pa, warnd_na)
 warnd_pa_50 <- as.data.frame(warnd_pa_50)
 warnd_na_50 <- as.data.frame(warnd_na_50)
 
-# remove problematic participants PA
-#bad_id_pa <- 's430932310' 
-#warnd_pa_50 <- warnd_pa_50[!(warnd_pa_50$external_id %in% bad_id_pa),]
-# remove problematic 
-#bad_id_na <- 's965160590'
-#warnd_na_50 <- warnd_na_50[!(warnd_na_50$external_id %in% bad_id_na),]
-
 #run dfa function 
 dfa_omega_pa <- esm_dfa_omega(data = warnd_pa_50, idlab = 'external_id', timelab = 'time', items = pa)
 
@@ -345,6 +383,41 @@ omega_pp_slowRT <- merge(pa_omega_slowRT, na_omega_slowRT, by = 'external_id', a
 #save as rds
 saveRDS(omega_pp_slowRT, 'rel_coef/dfa_omega_pp_slowRT.rds')
 
+# Plots slowRT
+# Create histograms to view the distributions of omega for PA, then NA
+ggplot(omega_pp_slowRT, aes(x = omega_pa_slowRT)) + 
+  geom_histogram(aes(y = after_stat(density)), fill = 'lemonchiffon3') +
+  geom_density(linewidth = 2) + 
+  labs(x = expression(omega[PA]^w),
+       y = "Density")
+
+ggplot(omega_pp_slowRT, aes(x = omega_na_slowRT)) + 
+  geom_histogram(aes(y = after_stat(density)), fill = 'cornsilk4') +
+  geom_density(linewidth = 2) + 
+  labs(x = expression(omega["NA"]^w),
+       y = "Density")
+
+# Create scatterplot of the PA and NA omegas
+ggplot(omega_pp_slowRT, aes(x = omega_pa_slowRT, y = omega_na_slowRT)) +
+  geom_point(size = 2, shape = 19) +
+  geom_abline(linewidth = 2, color = 'lemonchiffon4') +
+  labs(x = expression(omega["PA"]^w),
+       y = expression(omega["NA"]^w)) + 
+  ggpubr::stat_cor()
+
+
+# See nonconvergence numbers
+summary(omega_pp_inconsistent)
+sum(complete.cases(omega_pp_inconsistent == TRUE)) #954 complete PA and NA estimates
+
+summary(omega_pp_invariable)
+sum(complete.cases(omega_pp_invariable == TRUE)) #1093 complete PA and NA estimates
+
+summary(omega_pp_slowRT)
+sum(complete.cases(omega_pp_slowRT == TRUE)) #1095 complete PA and NA estimates
+
+
+
 #-------------------------------------------------
 #Merge each of the 3 datasets, also with the main one
 #------------------------------------------------
@@ -359,6 +432,9 @@ complete_inc_inv <- merge(complete_inc, omega_pp_invariable,
                           by = 'external_id')
 complete_all <- merge(complete_inc_inv, omega_pp_slowRT,
                       by = 'external_id')
+
+# Save RDS
+saveRDS(complete_all, 'complete_all.RDS')
 
 # Correlate them 
 
@@ -417,8 +493,7 @@ complete_all <- complete_all %>%
     
     delta_na_inc = omega_na_inconsistent - omega_na,
     delta_na_inv = omega_na_invariable - omega_na,
-    delta_na_rt = omega_na_slowRT - omega_na
-  )
+    delta_na_rt = omega_na_slowRT - omega_na)
 
 # Convert to long format
 delta_long <- complete_all %>%
@@ -426,35 +501,28 @@ delta_long <- complete_all %>%
   pivot_longer(
     cols = -external_id,
     names_to = 'condition',
-    values_to = 'delta'
-  )
+    values_to = 'delta')
 
 # Group profiles and affect construct 
 delta_long <- delta_long %>%
   mutate(
     construct = case_when(
       grepl("pa", condition) ~ "PA",
-      grepl("na", condition) ~ "NA"
-    ),
-    
+      grepl("na", condition) ~ "NA"),
     profile = case_when(
       grepl("inc", condition) ~ "Inconsistent",
       grepl("inv", condition)   ~ "Invariable",
-      grepl("rt", condition)    ~ "Slow RT"
-    )
-  )
+      grepl("rt", condition)    ~ "Slow RT"))
 
 # Make boxplot
 ggplot(delta_long,
        aes(x = profile,
            y = delta,
            fill = construct)) +
-  geom_boxplot(
-    alpha = .7,
-    position = position_dodge(width = .8)) +
-  geom_hline(
-    yintercept = 0,
-    linetype = "dashed") +
+  geom_boxplot(alpha = 0.7,
+               position = position_dodge(width = 0.8)) +
+  geom_hline(yintercept = 0,
+             linetype = "dashed") +
   labs(
     x = "Removed Profile",
     y = expression(Delta*omega^w),

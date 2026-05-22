@@ -146,16 +146,14 @@ data <- readRDS('complete.RDS')
 data$class_label <- factor(
   data$class_belong,
   levels = c(1, 2),
-  labels = c("Careful", "Careless")
-)
+  labels = c("Careful", "Careless"))
 
 # Create summary table with frequencies for Level-2 classes
 class_freq <- data %>%
   count(class_label) %>%
   mutate(
     percent = round(100 * n / sum(n), 1),
-    label = paste0(percent, "%")
-  )
+    label = paste0(percent, "%"))
 
 # Plot the frequencies of Level-2 classes
 ggplot(class_freq, aes(x = factor(class_label), y = n, fill = factor(class_label))) +
