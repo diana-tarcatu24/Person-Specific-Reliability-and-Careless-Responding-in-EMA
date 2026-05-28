@@ -82,15 +82,38 @@ table(df_indices$anto_violations)
 # Load aggregated single indices ---------------
 complete <- readRDS('complete.RDS')
 
-indices <- c("assess_sd_mean", "mahal_dist_mean", "pca_dist_mean",
-             "anto_mean", "rt_mean_mean", "rt_sd_mean",
-             "longstring_mean", "mode_mean")
+indices <- c("assess_sd_mean",  "longstring_mean", "mode_mean",
+             "mahal_dist_mean", "pca_dist_mean",
+             "anto_mean", "rt_mean_mean", "rt_sd_mean")
 
 # pivot the data to long format for ggplot
 data_long <- dplyr::select(complete, dplyr::all_of(indices)) %>%
   tidyr::pivot_longer(cols = everything(), 
                       names_to = "variable", 
                       values_to = "value")
+
+# Reorder + rename indices
+data_long$variable <- factor(
+  data_long$variable,
+  
+  levels = c(
+    "assess_sd_mean",
+    "longstring_mean",
+    "mode_mean",
+    "mahal_dist_mean",
+    "pca_dist_mean",
+    "anto_mean",
+    "rt_mean_mean",
+    "rt_sd_mean"),
+  labels = c(
+    "Assessment SD",
+    "Longstring Count",
+    "Mode Count",
+    "Mahalanobis Distance",
+    "Robust PCA Distance",
+    "Antonym Violation",
+    "Average RT",
+    "SD of RTs"))
 
 
 # plot distributions using ggplot

@@ -105,6 +105,29 @@ final_long_mean <- final %>%
                names_to = 'index',
                values_to = 'value')
 
+# Reorder + rename indices
+final_long_mean$index <- factor(
+  final_long_mean$index,
+  
+  levels = c(
+    "assess_sd_mean",
+    "longstring_mean",
+    "mode_mean",
+    "mahal_dist_mean",
+    "pca_dist_mean",
+    "anto_mean",
+    "rt_mean_mean",
+    "rt_sd_mean"),
+  labels = c(
+    "Assessment SD",
+    "Longstring Count",
+    "Mode Count",
+    "Mahalanobis Distance",
+    "Robust PCA Distance",
+    "Antonym Violation",
+    "Average RT",
+    "SD of RTs"))
+
 # plot scatterplot grids for reliability PA and CR indices
 ggplot(final_long_mean, aes(x= value, y = omega_pa)) + 
   geom_point(size = 0.5, shape = 19, position = position_jitter(width = 0.02, height = 0.02)) + 
@@ -112,7 +135,7 @@ ggplot(final_long_mean, aes(x= value, y = omega_pa)) +
   facet_wrap(~index, scales = 'free') +
   labs(x = 'Careless Responding Index',
        y = 'DFA reliability for PA Items',
-       title = 'Correlation between CR indices and Reliability for PA') +
+       title = 'Correlation Between CR Indices and Reliability for PA') +
   ggpubr::stat_cor(method = 'pearson',
                    label.x = Inf,
                    label.y = Inf,
@@ -126,7 +149,7 @@ ggplot(final_long_mean, aes(x= value, y = omega_na)) +
   facet_wrap(~index, scales = 'free') +
   labs(x = 'Careless Responding Index',
        y = 'DFA reliability for NA Items',
-       title = 'Correlation between CR indices and Reliability for NA') +
+       title = 'Correlation Between CR Indices and Reliability for NA') +
   ggpubr::stat_cor(method = 'pearson',
                    label.x = Inf,
                    label.y = Inf,
@@ -169,12 +192,37 @@ ggplot(class_freq, aes(x = factor(class_label), y = n, fill = factor(class_label
   theme_minimal(base_size = 14)+
   theme(legend.position = 'none')
 
-# Distribution of profiles across classes
-# Make plots in excel for this 
+# Distribution of profiles across classes; add the variables manually from excel 
+# Create dataframe
+classes_profiles <- data.frame( Profile = factor(rep(c('Careful', 'Inconsistent', 'Invariable', 'Slow RT'),2),
+                                                 levels = c('Careful', 'Inconsistent', 'Invariable', 'Slow RT')),
+                                Probability = c(0.5223,0.3058,0.0889,0.083, # class 1
+                                                0.2545,0.1759,0.4167,0.1529), #class 2
+                                Class = rep(c('Careful', 'Careless'), each = 4))
+
+# Plot distributions using line graphs
+ggplot(classes_profiles, aes(x = Profile, y = Probability, group = Class, color = Class)) +
+  geom_line(linewidth = 1.2) +
+  geom_point(size = 4, shape = 16) +
+  scale_y_continuous(limits = c(0,0.6),
+                     expand = c(0,0)) +
+  scale_color_manual(values = c('darkolivegreen2', 'darkolivegreen')) +
+  labs(x = 'Level-1 Profile', 
+       y = 'Conditional Probability',
+       color = 'Level-2 Class') +
+  theme_minimal(base_size = 14)
+
+# Remove NAs for plotting the boxplots
+data <- na.omit(data)
 
 # Correlate class belongingness with omegas
-cor(data$omega_pa, data$class_belong, use = "pair") #-0.06
-cor(data$omega_na, data$class_belong, use = "pair") #-0.20
+cor_test_pa <- cor.test(as.numeric(data$class_label),
+                     data$omega_pa)
+cor_test_pa
+
+annot_text_pa <- paste0("r = ",
+  round(cor_test_pa$estimate, 2),
+  ", p = ", signif(cor_test_pa$p.value, 2))
 
 # Plot to visualize relationship between level-2 class belongingness and omega for PA and NA
 ggplot(data, aes(x = class_label, y = omega_pa, fill = class_label, color = class_label)) +
@@ -183,10 +231,19 @@ ggplot(data, aes(x = class_label, y = omega_pa, fill = class_label, color = clas
   labs(
     x = "ML-LPA Class",
     y = expression(omega["PA"]^w),
-    title = expression("ML-LPA Class vs. " ~ omega[PA])
-  ) +
+    title = expression("ML-LPA Class vs. " ~ omega[PA])) +
+  annotate("text",x = 0.7,y = 1.1,
+           label = annot_text_pa, size = 5) +
   theme_minimal(base_size = 14)+
   theme(legend.position = 'none')
+
+cor_test_na <- cor.test(as.numeric(data$class_label),
+                        data$omega_na)
+cor_test_na
+
+annot_text_na <- paste0("r = ",
+                        round(cor_test_na$estimate, 2),
+                        ", p = ", signif(cor_test_na$p.value, 2))
 
 ggplot(data, aes(x = class_label, y = omega_na, fill = class_label, color = class_label)) +
   geom_boxplot(color = 'black') +
@@ -194,8 +251,10 @@ ggplot(data, aes(x = class_label, y = omega_na, fill = class_label, color = clas
   labs(
     x = "ML-LPA Class",
     y = expression(omega["NA"]^w),
-    title = expression("ML-LPA Class vs. " ~ omega['NA'])
-  ) +
+    title = expression("ML-LPA Class vs. " ~ omega['NA'])) +
+  annotate("text",x = 0.7,y = 1.1,
+           label = annot_text_na, size = 5) +
   theme_minimal(base_size = 14)+
   theme(legend.position = 'none')
+
 

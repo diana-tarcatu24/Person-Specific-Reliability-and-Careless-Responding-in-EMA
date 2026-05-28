@@ -186,20 +186,23 @@ ggplot(omega_pp_inconsistent, aes(x = omega_pa_inconsistent)) +
   geom_histogram(aes(y = after_stat(density)), fill = 'darkolivegreen4') +
   geom_density(linewidth = 2) + 
   labs(x = expression(omega[PA]^w),
-       y = "Density")
+       y = "Density",
+       title = "Inconsistent Filtered Dataset PA")
 
 ggplot(omega_pp_inconsistent, aes(x = omega_na_inconsistent)) + 
   geom_histogram(aes(y = after_stat(density)), fill = 'darkseagreen') +
   geom_density(linewidth = 2) + 
   labs(x = expression(omega["NA"]^w),
-       y = "Density")
+       y = "Density",
+       title = "Inconsistent Filtered Dataset NA")
 
 # Create scatterplot of the PA and NA omegas
 ggplot(omega_pp_inconsistent, aes(x = omega_pa_inconsistent, y = omega_na_inconsistent)) +
   geom_point(size = 2, shape = 19) +
   geom_abline(linewidth = 2, color = 'darkseagreen4') +
   labs(x = expression(omega["PA"]^w),
-       y = expression(omega["NA"]^w)) + 
+       y = expression(omega["NA"]^w),
+       title = "Inconsistent Filtered Dataset PA x NA") + 
   ggpubr::stat_cor()
 
 #----------------------------------------------
@@ -287,20 +290,23 @@ ggplot(omega_pp_invariable, aes(x = omega_pa_invariable)) +
   geom_histogram(aes(y = after_stat(density)), fill = 'darkslategray3') +
   geom_density(linewidth = 2) + 
   labs(x = expression(omega[PA]^w),
-       y = "Density")
+       y = "Density",
+       title = "Invariable Filtered Dataset PA")
 
 ggplot(omega_pp_invariable, aes(x = omega_na_invariable)) + 
   geom_histogram(aes(y = after_stat(density)), fill = 'darkslategray4') +
   geom_density(linewidth = 2) + 
   labs(x = expression(omega["NA"]^w),
-       y = "Density")
+       y = "Density",
+       title = "Invariable Filtered Dataset NA")
 
 # Create scatterplot of the PA and NA omegas
 ggplot(omega_pp_invariable, aes(x = omega_pa_invariable, y = omega_na_invariable)) +
   geom_point(size = 2, shape = 19) +
   geom_abline(linewidth = 2, color = 'darkslategray') +
   labs(x = expression(omega["PA"]^w),
-       y = expression(omega["NA"]^w)) + 
+       y = expression(omega["NA"]^w),
+       title = "Invariable Filtered Dataset PA x NA") + 
   ggpubr::stat_cor()
 
 
@@ -389,20 +395,23 @@ ggplot(omega_pp_slowRT, aes(x = omega_pa_slowRT)) +
   geom_histogram(aes(y = after_stat(density)), fill = 'lemonchiffon3') +
   geom_density(linewidth = 2) + 
   labs(x = expression(omega[PA]^w),
-       y = "Density")
+       y = "Density",
+       title = "Slow RT Filtered Dataset PA")
 
 ggplot(omega_pp_slowRT, aes(x = omega_na_slowRT)) + 
   geom_histogram(aes(y = after_stat(density)), fill = 'cornsilk4') +
   geom_density(linewidth = 2) + 
   labs(x = expression(omega["NA"]^w),
-       y = "Density")
+       y = "Density",
+       title = "Slow RT Filtered Dataset NA")
 
 # Create scatterplot of the PA and NA omegas
 ggplot(omega_pp_slowRT, aes(x = omega_pa_slowRT, y = omega_na_slowRT)) +
   geom_point(size = 2, shape = 19) +
   geom_abline(linewidth = 2, color = 'lemonchiffon4') +
   labs(x = expression(omega["PA"]^w),
-       y = expression(omega["NA"]^w)) + 
+       y = expression(omega["NA"]^w),
+       title = "Slow RT Filtered Dataset PA x NA") + 
   ggpubr::stat_cor()
 
 
@@ -443,14 +452,16 @@ ggplot(complete_all, aes(x = omega_pa, y = omega_pa_inconsistent)) +
   geom_point(size = 2, shape = 19) +
   geom_abline(linewidth = 2, color = 'darkolivegreen4') +
   labs(x = expression(omega["PA"]),
-       y = expression(omega["PA"][" inconsistent"])) + 
+       y = expression(omega["PA"][" inconsistent"]),
+       title = "Inconsistent Filtered Profile x Omega PA") + 
   ggpubr::stat_cor()
 
 ggplot(complete_all, aes(x = omega_na, y = omega_na_inconsistent)) +
   geom_point(size = 2, shape = 19) +
   geom_abline(linewidth = 2, color = 'darkseagreen') +
   labs(x = expression(omega["NA"]),
-       y = expression(omega["NA"][" inconsistent"])) + 
+       y = expression(omega["NA"][" inconsistent"]),
+       title = "Inconsistent Filtered Profile x Omega NA") + 
   ggpubr::stat_cor()
 
 # Invariable profile
@@ -458,14 +469,16 @@ ggplot(complete_all, aes(x = omega_pa, y = omega_pa_invariable)) +
   geom_point(size = 2, shape = 19) +
   geom_abline(linewidth = 2, color = 'darkslategray3') +
   labs(x = expression(omega["PA"]),
-       y = expression(omega["PA"][" invariable"])) + 
+       y = expression(omega["PA"][" invariable"]),
+       title = "Invariable Filtered Profile x Omega PA") + 
   ggpubr::stat_cor()
 
 ggplot(complete_all, aes(x = omega_na, y = omega_na_invariable)) +
   geom_point(size = 2, shape = 19) +
   geom_abline(linewidth = 2, color = 'darkslategray4') +
   labs(x = expression(omega["NA"]),
-       y = expression(omega["NA"][" invariable"])) + 
+       y = expression(omega["NA"][" invariable"]),
+       title = "Invariable Filtered Profile x Omega NA") + 
   ggpubr::stat_cor()
 
 # SlowRT profile
@@ -473,14 +486,16 @@ ggplot(complete_all, aes(x = omega_pa, y = omega_pa_slowRT)) +
   geom_point(size = 2, shape = 19) +
   geom_abline(linewidth = 2, color = 'lemonchiffon3') +
   labs(x = expression(omega["PA"]),
-       y = expression(omega["PA"][" slowRT"])) + 
+       y = expression(omega["PA"][" slowRT"]),
+       title = "Slow RT Filtered Profile x Omega PA") + 
   ggpubr::stat_cor()
 
 ggplot(complete_all, aes(x = omega_na, y = omega_na_slowRT)) +
   geom_point(size = 2, shape = 19) +
   geom_abline(linewidth = 2, color = 'cornsilk4') +
   labs(x = expression(omega["NA"]),
-       y = expression(omega["NA"][" slowRT"])) + 
+       y = expression(omega["NA"][" slowRT"]),
+       title = "Slow RT Filtered Profile x Omega PA") + 
   ggpubr::stat_cor()
 
 # Boxplots
