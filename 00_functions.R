@@ -787,7 +787,10 @@ esm_dfa_omega <- function(data, idlab, timelab, items, ...){
     cook_dfa <- dynr::dynr.cook(model_dynr_dfa, verbose = FALSE)
     # Save results if model "converged" (exitflag 1, 2, or 3) and if
     # the estimated autoregressive effect is lower than 1.
-    if (cook_dfa$exitflag %in% c(1:3) && coef(cook_dfa)["phi"] < 1) {
+    if (cook_dfa$exitflag %in% c(1:3) && 
+        abs(coef(cook_dfa)["phi"]) < 1 &&
+        coef(cook_dfa)["innovar"] > 0 &&
+        all(coef(cook_dfa)[paste0("merror_", 1:I)] > 0)) {
       # Save dynr object
       dfa_fit[[p]] <- cook_dfa
       # Save estimated omega
