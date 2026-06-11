@@ -168,8 +168,9 @@ data <- readRDS('complete.RDS')
 # Turn class variable to factor and name the levels
 data$class_label <- factor(
   data$class_belong,
-  levels = c(1, 2),
-  labels = c("Careful", "Careless"))
+  levels = c(1, 2, 3, 4),
+  labels = c("Careful Responders", "Inconsistent Responders", 
+             "Mixed Responders", "Invariable Responders"))
 
 # Create summary table with frequencies for Level-2 classes
 class_freq <- data %>%
@@ -182,31 +183,37 @@ class_freq <- data %>%
 ggplot(class_freq, aes(x = factor(class_label), y = n, fill = factor(class_label))) +
   geom_bar(stat = "identity") +
   geom_text(aes(label = label), col = 'darkolivegreen', vjust = -0.5, size = 5) +
-  scale_fill_manual(values = c('darkolivegreen3', 'darkolivegreen4'))+
   scale_y_continuous(limits = c(0,800)) +
   labs(
     x = "Class",
     y = "Frequency",
-    title = "Frequency of ML-LPA Level-2 Classes"
-  ) +
+    title = "Frequency of ML-LPA Level-2 Classes") +
   theme_minimal(base_size = 14)+
   theme(legend.position = 'none')
 
-# Distribution of profiles across classes; add the variables manually from excel 
+# Distribution of profiles across classes; add the variables manually from latentGOLD
 # Create dataframe
 classes_profiles <- data.frame( Profile = factor(rep(c('Careful', 'Inconsistent', 'Invariable', 'Slow RT'),2),
                                                  levels = c('Careful', 'Inconsistent', 'Invariable', 'Slow RT')),
-                                Probability = c(0.5223,0.3058,0.0889,0.083, # class 1
-                                                0.2545,0.1759,0.4167,0.1529), #class 2
-                                Class = rep(c('Careful', 'Careless'), each = 4))
+                                Probability = c(0.6209,0.1997,0.1279,0.0515, # Class 1
+                                                0.3911,0.4657,0.0552,0.088, # Class 2
+                                                0.2583,0.2442,0.2303,0.2673, # Class 3
+                                                0.2226,0.1527,0.5455,0.0791), # Class 4
+                                
+                                Class = rep(c("Careful Responders", "Inconsistent Responders", 
+                                              "Mixed Responders", "Invariable Responders"), each = 4))
 
 # Plot distributions using line graphs
-ggplot(classes_profiles, aes(x = Profile, y = Probability, group = Class, color = Class)) +
+ggplot(classes_profiles, aes(x = Profile, y = Probability, group = Class, 
+                             color = Class, shape = Class)) +
   geom_line(linewidth = 1.2) +
-  geom_point(size = 4, shape = 16) +
-  scale_y_continuous(limits = c(0,0.6),
+  geom_point(size = 3.5) +
+  scale_y_continuous(limits = c(0,0.7),
                      expand = c(0,0)) +
-  scale_color_manual(values = c('darkolivegreen2', 'darkolivegreen')) +
+  scale_color_manual(values = c("darkseagreen2","darkseagreen4","olivedrab2","olivedrab"), 
+                     name = "Level-2 Class") +
+  scale_shape_manual(values = c(18,16,17,15),
+                     name = "Level-2 Class") +
   labs(x = 'Level-1 Profile', 
        y = 'Conditional Probability',
        color = 'Level-2 Class') +
@@ -221,18 +228,18 @@ cor_test_pa <- cor.test(as.numeric(data$class_label),
 cor_test_pa
 
 annot_text_pa <- paste0("r = ",
-  round(cor_test_pa$estimate, 2),
+  round(cor_test_pa$estimate, 3),
   ", p = ", signif(cor_test_pa$p.value, 2))
 
 # Plot to visualize relationship between level-2 class belongingness and omega for PA and NA
 ggplot(data, aes(x = class_label, y = omega_pa, fill = class_label, color = class_label)) +
   geom_boxplot(color = 'black') +
-  scale_fill_manual(values = c('lightgoldenrod','lightgoldenrod3'))+
+  scale_fill_manual(values = c('lightgoldenrod','lightgoldenrod1','lightgoldenrod3','lightgoldenrod4'))+
   labs(
     x = "ML-LPA Class",
     y = expression(omega["PA"]^w),
     title = expression("ML-LPA Class vs. " ~ omega[PA])) +
-  annotate("text",x = 0.7,y = 1.1,
+  annotate("text",x = 1,y = 1.1,
            label = annot_text_pa, size = 5) +
   theme_minimal(base_size = 14)+
   theme(legend.position = 'none')
@@ -242,17 +249,17 @@ cor_test_na <- cor.test(as.numeric(data$class_label),
 cor_test_na
 
 annot_text_na <- paste0("r = ",
-                        round(cor_test_na$estimate, 2),
+                        round(cor_test_na$estimate, 3),
                         ", p = ", signif(cor_test_na$p.value, 2))
 
 ggplot(data, aes(x = class_label, y = omega_na, fill = class_label, color = class_label)) +
   geom_boxplot(color = 'black') +
-  scale_fill_manual(values = c('lightblue3','wheat3'))+
+  scale_fill_manual(values = c('lightblue3','lightblue1', 'lightblue','lightblue4'))+
   labs(
     x = "ML-LPA Class",
     y = expression(omega["NA"]^w),
     title = expression("ML-LPA Class vs. " ~ omega['NA'])) +
-  annotate("text",x = 0.7,y = 1.1,
+  annotate("text",x = 1,y = 1.1,
            label = annot_text_na, size = 5) +
   theme_minimal(base_size = 14)+
   theme(legend.position = 'none')

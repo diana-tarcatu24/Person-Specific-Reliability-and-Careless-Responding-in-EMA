@@ -2,13 +2,13 @@ library(tidyr)
 library(dplyr)
 library(ggplot2)
 
-assessment_sd <- c(-0.25,-0.01,0.60,-0.23)
-maha_dist <- c(-0.12,0.92,-0.74,-0.19)
-robust_pca <- c(-0.26,0.96,-0.57,-0.12)
-antonym <- c(-0.04,0.18,-0.12,-0.05)
-rt <- c(-0.25,0.06,-0.24,1.26)
-longstring <- c(-0.32,-0.53,0.74,0.96)
-mode <- c(-0.39,-0.72,1.15,0.82)
+assessment_sd <- c(-0.26,0.00,0.60,-0.24)
+maha_dist <- c(-0.12,0.88,-0.74,-0.18)
+robust_pca <- c(-0.28,0.94,-0.57,-0.09)
+antonym <- c(-0.05,0.19,-0.12,-0.04)
+rt <- c(-0.25,0.04,-0.24,1.26)
+longstring <- c(-0.31,-0.54,0.74,0.92)
+mode <- c(-0.38,-0.72,1.15,0.79)
 profile <- c('Careful', 'Inconsistent', 'Invariable', 'Slow RT')
 
 # Create dataframe
@@ -32,9 +32,14 @@ ggplot(indices_long,
                                                                     'Mode Count','Mahalanobis Distance','Robust PCA',
                                                                     'Antonym Violation','Average RT')))) +
   geom_bar(stat = 'identity', position = position_dodge()) +
-  labs(x = 'Profile', y = 'Distance from Means (in SDs)',
+  labs(x = 'Profile', y = 'Distance from Index Means (in SDs)',
        fill = 'Careless Responding Index') +
-  scale_fill_manual(values = c('azure3', 'cadetblue3', 'deepskyblue4', 'olivedrab', 
+  geom_bar(stat = "identity",
+           position = position_dodge(width = 0.9),
+           color = 'white') +
+  scale_x_discrete(expand = expansion(add = 0.8)) +
+  geom_vline(xintercept = c(1.5, 2.5, 3.5), linetype = "dashed", color = 'grey20') +
+  scale_fill_manual(values = c('darkslategray1', 'cadetblue3', 'deepskyblue4', 'olivedrab', 
                                'palegreen3', 'seagreen1', 'snow4')) +
   theme_minimal(base_size = 14)
 

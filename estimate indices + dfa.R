@@ -47,7 +47,7 @@ data <- read.csv('data/WARND_stage2_c1234_trainingset_around_30min_v2025_11_10.c
 data <- data |> 
   filter(!is.na(counter))
 
-#Relevant EMA items and their reaction times: 
+#Relevant EMA items and their response times: 
 ema_items <-  c("sad_d", "stressed_d", "overwhelm_d", "nervous_d", "ruminate_d", "irritable_d", "cheerful_d", "motivated_d", "relaxed_d")
 rt_ema_items <- paste0("rt_", ema_items)
 
@@ -55,8 +55,7 @@ rt_ema_items <- paste0("rt_", ema_items)
 data <- data %>%
   mutate(
     across(all_of(rt_ema_items), ~ gsub("T", " ", .x)),
-    across(all_of(rt_ema_items), ~ gsub("Z", "", .x))
-  )
+    across(all_of(rt_ema_items), ~ gsub("Z", "", .x)))
 
 # Analysis
 # Individually define all indices (call functions for each separately)
@@ -182,6 +181,57 @@ dfa_omega_pa <- esm_dfa_omega(data = warnd_pa_50, idlab = 'external_id', timelab
 
 dfa_omega_na <- esm_dfa_omega(data = warnd_na_50, idlab = 'external_id', timelab = 'time', items = na)
 
+# Save results
+saveRDS(dfa_omega_pa, 'rel_coef/dfa_omega_pa_parameters.rds')
+saveRDS(dfa_omega_na, 'rel_coef/dfa_omega_na_parameters.rds')
+
+# Identify Negative IDs (for checking purposes)
+neg_ids_pa <- dfa_omega_pa$dfa_omega %>%
+  filter(dfa_omega < 0) %>%
+  pull('external_id') # 0
+neg_ids_na <- dfa_omega_na$dfa_omega %>%
+  filter(dfa_omega < 0) %>%
+  pull('external_id') # 0
+
+# Remove negative ids
+dfa_omega_pa$dfa_omega <- dfa_omega_pa$dfa_omega %>%
+  mutate(dfa_omega = ifelse(external_id %in% neg_ids_pa,
+                            NA,dfa_omega))
+dfa_omega_na$dfa_omega <- dfa_omega_na$dfa_omega %>%
+  mutate(dfa_omega = ifelse(external_id %in% neg_ids_na,
+                            NA,dfa_omega))
+
+# Identify participants with any close to 0 variances
+near_zero_pa <- sapply(dfa_omega_pa$dynr_list, function(x) {
+  pars <- coef(x)
+  pars["innovar"] < 1e-8 ||
+    any(pars[grep("^merror_", names(pars))] < 1e-8)})
+
+which(near_zero_pa)
+
+near_zero_na <- sapply(dfa_omega_na$dynr_list, function(x) {
+  pars <- coef(x)
+  pars["innovar"] < 1e-8 ||
+    any(pars[grep("^merror_", names(pars))] < 1e-8)})
+
+which(near_zero_na)
+
+suspects_pa <- which(near_zero_pa)
+
+data.frame(
+  id = dfa_omega_pa$dfa_omega$external_id[suspects_pa],
+  omega = dfa_omega_pa$dfa_omega$dfa_omega[suspects_pa],
+  phi = sapply(suspects_pa, function(i) coef(dfa_omega_pa$dynr_list[[i]])["phi"]),
+  innovar = sapply(suspects_pa, function(i) coef(dfa_omega_pa$dynr_list[[i]])["innovar"]))
+
+suspects_na <- which(near_zero_na)
+
+data.frame(
+  id = dfa_omega_na$dfa_omega$external_id[suspects_na],
+  omega = dfa_omega_na$dfa_omega$dfa_omega[suspects_na],
+  phi = sapply(suspects_na, function(i) coef(dfa_omega_na$dynr_list[[i]])["phi"]),
+  innovar = sapply(suspects_na, function(i) coef(dfa_omega_na$dynr_list[[i]])["innovar"]))
+
 # extract id and omega for each pa and na
 pa_omega <- dfa_omega_pa$dfa_omega[,c('external_id', 'dfa_omega')]
 na_omega <- dfa_omega_na$dfa_omega[,c('external_id', 'dfa_omega')]
@@ -196,12 +246,12 @@ omega_pp <- merge(pa_omega, na_omega, by = 'external_id', all = TRUE)
 #save as rds
 saveRDS(omega_pp, 'rel_coef/dfa_omega_pp.rds')
 
-#also save as csv
-write.csv(omega_pp, 'rel_coef/dfa_omega_pp.csv')
-
 #---------- here you can just load the already estimates omegas per person, in 1 file both PA and NA
 
 wp_rel <- readRDS('rel_coef/dfa_omega_pp.rds')
 
 # Summary stats of DFA
 summary(wp_rel)
+
+sum(complete.cases(wp_rel == TRUE)) # 1109 complete PA and NA estimates
+

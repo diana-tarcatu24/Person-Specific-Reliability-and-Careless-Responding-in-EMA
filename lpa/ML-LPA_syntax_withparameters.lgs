@@ -1,0 +1,481 @@
+//LG6.1//
+version = 6.1
+infile 'C:\Users\diana\OneDrive\Documents\GitHub\Thesis\lpa\indices_unstandardized.dat' delim = comma quote = double
+
+
+model
+title Model1;
+options
+   maxthreads=all;
+   algorithm
+      tolerance=1e-008 emtolerance=1e-006 emiterations=1000 nriterations=50 ;
+   startvalues
+      seed=0 sets=250 tolerance=1e-005 iterations=100;
+   bayes
+      categorical=1 variances=1 latent=1 poisson=1;
+   montecarlo
+      seed=0 sets=0 replicates=500 tolerance=1e-008;
+   quadrature  nodes=10;
+   missing  excludeall;
+   output      
+      parameters=effect 
+	standarderrors 
+	classification
+	profile 
+	reorderclasses 
+	estimatedvalue=model 
+	probmeans 
+      bivariateresiduals 
+	iterationdetails;
+	
+
+
+variables
+   groupid external_id;
+   dependent assessment_sd continuous, mahalanobis_dist continuous, robustpca_dist continuous,
+      anto_violations nominal, average_response_time continuous, longstring_count continuous,
+      mode_count continuous;
+   latent
+      Lvl2Class group nominal 1, 
+      Lvl1Profile nominal 4;
+equations
+   Lvl2Class <- 1;
+   Lvl1Profile <- 1 | Lvl2Class;
+
+   // HERE REPLACE WITH YOUR INDICES
+   assessment_sd <- 1 + Lvl1Profile;
+   anto_violations <- 1 + Lvl1Profile;
+   average_response_time <- 1 + Lvl1Profile;
+   longstring_count <- 1 + Lvl1Profile; 
+   mode_count <- 1 + Lvl1Profile;
+   mahalanobis_dist <- 1 + Lvl1Profile;
+   robustpca_dist <- 1 + Lvl1Profile;
+
+// NOTE THATE ANTONYM VIOLATION DOES NOT HAVE A VARIANCE BECAUSE WE TREAT IT AS NOMINAL
+assessment_sd |Lvl1Profile;
+mahalanobis_dist |Lvl1Profile;
+robustpca_dist |Lvl1Profile;
+average_response_time |Lvl1Profile;
+longstring_count |Lvl1Profile;
+mode_count |Lvl1Profile;
+{
+  0.5917105149779941
+  0.120552917944087
+  -0.02753359061436123
+  1.675746360027792
+  -0.1499940745304913
+  -0.01573351428445487
+  0.3175324901031084
+  2.2732564281423
+  -0.05726823884789892
+  -0.7002194004019735
+  0.8232980424587293
+  5.241242645937318
+  -2.607977241316628
+  -0.9927846925827559
+  -2.561551476786752
+  2.942146561588041
+  -0.616434897501478
+  -0.8812730187553095
+  0.6495594261878656
+  4.755770181925458
+  -0.7586977936821117
+  -1.212757910177858
+  1.244229818074535
+  2.706877537760676
+  -0.1126789502763362
+  1.135556722976744
+  -0.8411916620345328
+  3.052215159815705
+  -0.4725325642057882
+  1.638805766159443
+  -0.9830513741509935
+  0.2181494841428394
+  0.2009604776173492
+  0.3602786771929694
+  0.4208857674320338
+  0.4471581423664998
+  1.951803319659401
+  0.55976320341677
+  1.028907163499474
+  0.8009030662597048
+  4.235116576374457
+  1.275239559020395
+  2.051977467164507
+  0.6353225281778205
+  5.295094072884369
+  2.325199658173622
+  207.4969311028201
+  0.6071093414118512
+  0.4705741214144893
+  1.055966615123642
+  3.215473696042074
+  0.7328492291850601
+  0.7433523501751182
+  9.729526853652445e-06
+  2.567159940702501
+}
+end model
+
+model
+options
+   maxthreads=all;
+   algorithm
+      tolerance=1e-008 emtolerance=1e-006 emiterations=1000 nriterations=50 ;
+   startvalues
+      seed=0 sets=250 tolerance=1e-005 iterations=100;
+   bayes
+      categorical=1 variances=1 latent=1 poisson=1;
+   montecarlo
+      seed=0 sets=0 replicates=500 tolerance=1e-008;
+   quadrature  nodes=10;
+   missing  excludeall;
+   output      
+      parameters=effect 
+	standarderrors 
+	classification
+	profile 
+	reorderclasses 
+	estimatedvalue=model 
+	probmeans 
+      bivariateresiduals 
+	iterationdetails;
+	
+
+
+variables
+   groupid external_id;
+   dependent assessment_sd continuous, mahalanobis_dist continuous, robustpca_dist continuous,
+      anto_violations nominal, average_response_time continuous, longstring_count continuous,
+      mode_count continuous;
+   latent
+      Lvl2Class group nominal 2, 
+      Lvl1Profile nominal 4;
+equations
+   Lvl2Class <- 1;
+   Lvl1Profile <- 1 | Lvl2Class;
+
+   // HERE REPLACE WITH YOUR INDICES
+   assessment_sd <- 1 + Lvl1Profile;
+   anto_violations <- 1 + Lvl1Profile;
+   average_response_time <- 1 + Lvl1Profile;
+   longstring_count <- 1 + Lvl1Profile; 
+   mode_count <- 1 + Lvl1Profile;
+   mahalanobis_dist <- 1 + Lvl1Profile;
+   robustpca_dist <- 1 + Lvl1Profile;
+
+// NOTE THATE ANTONYM VIOLATION DOES NOT HAVE A VARIANCE BECAUSE WE TREAT IT AS NOMINAL
+assessment_sd |Lvl1Profile;
+mahalanobis_dist |Lvl1Profile;
+robustpca_dist |Lvl1Profile;
+average_response_time |Lvl1Profile;
+longstring_count |Lvl1Profile;
+mode_count |Lvl1Profile;
+{
+  0.2646474945871651
+  1.03623589700838
+  0.5010412000517708
+  -0.7346658818391645
+  0.09651438932697387
+  -0.2728531631914071
+  0.5893957821401083
+  1.677921081117919
+  -0.1541149549078032
+  -0.01854627969068793
+  0.3159699125031311
+  2.288582683438932
+  -0.0994781809262584
+  -0.7130661661836761
+  0.8405861263168513
+  5.258864308664846
+  -2.614097198596194
+  -0.8677379684403866
+  -2.581086894302715
+  2.957909787347544
+  -0.6423106618514987
+  -0.8933384161246953
+  0.6340023841891007
+  4.775009893895754
+  -0.7943161275175349
+  -1.226642259261821
+  1.224990106104246
+  2.705623973727443
+  -0.1005552257151944
+  1.132486630051198
+  -0.8407119566715802
+  3.04941495468553
+  -0.4472913588756587
+  1.639021129193918
+  -0.9828842424216082
+  0.2160988544768548
+  0.2024941685837376
+  0.3597021388605461
+  0.4319331649033907
+  0.4509418482463607
+  1.976178649446979
+  0.5605679220649491
+  1.049489060034827
+  0.8252629084329233
+  4.298209061443668
+  1.26724757499032
+  2.043829066663523
+  0.6474121828286362
+  6.053610889185691
+  2.318698654919794
+  214.4449056407875
+  0.6004421904312741
+  0.4729087928895589
+  1.055730277676621
+  3.171800387071983
+  0.7194107909184405
+  0.7461164315533214
+  9.738614319974279e-06
+  2.479346021596531
+}
+end model
+
+model
+options
+   maxthreads=all;
+   algorithm
+      tolerance=1e-008 emtolerance=1e-006 emiterations=1000 nriterations=50 ;
+   startvalues
+      seed=0 sets=250 tolerance=1e-005 iterations=100;
+   bayes
+      categorical=1 variances=1 latent=1 poisson=1;
+   montecarlo
+      seed=0 sets=0 replicates=500 tolerance=1e-008;
+   quadrature  nodes=10;
+   missing  excludeall;
+   output      
+      parameters=effect 
+	standarderrors 
+	classification
+	profile 
+	reorderclasses 
+	estimatedvalue=model 
+	probmeans 
+      bivariateresiduals 
+	iterationdetails;
+	
+
+
+variables
+   groupid external_id;
+   dependent assessment_sd continuous, mahalanobis_dist continuous, robustpca_dist continuous,
+      anto_violations nominal, average_response_time continuous, longstring_count continuous,
+      mode_count continuous;
+   latent
+      Lvl2Class group nominal 3, 
+      Lvl1Profile nominal 4;
+equations
+   Lvl2Class <- 1;
+   Lvl1Profile <- 1 | Lvl2Class;
+
+   // HERE REPLACE WITH YOUR INDICES
+   assessment_sd <- 1 + Lvl1Profile;
+   anto_violations <- 1 + Lvl1Profile;
+   average_response_time <- 1 + Lvl1Profile;
+   longstring_count <- 1 + Lvl1Profile; 
+   mode_count <- 1 + Lvl1Profile;
+   mahalanobis_dist <- 1 + Lvl1Profile;
+   robustpca_dist <- 1 + Lvl1Profile;
+
+// NOTE THATE ANTONYM VIOLATION DOES NOT HAVE A VARIANCE BECAUSE WE TREAT IT AS NOMINAL
+assessment_sd |Lvl1Profile;
+mahalanobis_dist |Lvl1Profile;
+robustpca_dist |Lvl1Profile;
+average_response_time |Lvl1Profile;
+longstring_count |Lvl1Profile;
+mode_count |Lvl1Profile;
+{
+  0.5225969519554813
+  -0.04344223743408399
+  1.191733309768426
+  0.5184396262247521
+  -0.6914858423291333
+  0.2610552869803224
+  -0.2585210593176579
+  0.7799752847269903
+  -0.05938956204026993
+  0.3272976103911314
+  -0.4296977915985999
+  1.676754045681483
+  -0.1521693315390825
+  -0.0171674684935276
+  0.3175805287559003
+  2.285170460436062
+  -0.08268593973526842
+  -0.7078772367362676
+  0.8603349687086357
+  5.248890027326276
+  -2.62114605545742
+  -0.9146990281137535
+  -2.571028314506967
+  2.950823775819068
+  -0.6306483951187148
+  -0.8835554679405718
+  0.6408396479901975
+  4.768445589590526
+  -0.7836942300813116
+  -1.214198646661433
+  1.23155441040947
+  2.703622426054559
+  -0.09936511531053813
+  1.12354288678285
+  -0.8415288628071748
+  3.050816383733179
+  -0.4621047644840794
+  1.626441751025202
+  -0.9893682639615542
+  0.2166712099925811
+  0.2025073834547566
+  0.3594335264091583
+  0.4272616493059211
+  0.4542124939368902
+  1.973201231229006
+  0.5550682537417676
+  1.037417933254912
+  0.8120545789119693
+  4.274484924722781
+  1.249262581164483
+  2.074837830589037
+  0.6254301257294834
+  5.642319578637941
+  2.325931286206852
+  211.1124620830468
+  0.6101080125643009
+  0.4720285494476039
+  1.055086932894336
+  3.189578988497424
+  0.7231538974755261
+  0.7505998755652387
+  9.750582325392894e-06
+  2.524712469878606
+}
+end model
+
+model
+options
+   maxthreads=all;
+   algorithm
+      tolerance=1e-008 emtolerance=1e-006 emiterations=1000 nriterations=50 ;
+   startvalues
+      seed=0 sets=250 tolerance=1e-005 iterations=100;
+   bayes
+      categorical=1 variances=1 latent=1 poisson=1;
+   montecarlo
+      seed=0 sets=0 replicates=500 tolerance=1e-008;
+   quadrature  nodes=10;
+   missing  excludeall;
+   output      
+      parameters=effect 
+	standarderrors 
+	classification
+	profile 
+	reorderclasses 
+	estimatedvalue=model 
+	probmeans 
+      bivariateresiduals 
+	iterationdetails;
+	
+
+
+variables
+   groupid external_id;
+   dependent assessment_sd continuous, mahalanobis_dist continuous, robustpca_dist continuous,
+      anto_violations nominal, average_response_time continuous, longstring_count continuous,
+      mode_count continuous;
+   latent
+      Lvl2Class group nominal 4, 
+      Lvl1Profile nominal 4;
+equations
+   Lvl2Class <- 1;
+   Lvl1Profile <- 1 | Lvl2Class;
+
+   // HERE REPLACE WITH YOUR INDICES
+   assessment_sd <- 1 + Lvl1Profile;
+   anto_violations <- 1 + Lvl1Profile;
+   average_response_time <- 1 + Lvl1Profile;
+   longstring_count <- 1 + Lvl1Profile; 
+   mode_count <- 1 + Lvl1Profile;
+   mahalanobis_dist <- 1 + Lvl1Profile;
+   robustpca_dist <- 1 + Lvl1Profile;
+
+// NOTE THATE ANTONYM VIOLATION DOES NOT HAVE A VARIANCE BECAUSE WE TREAT IT AS NOMINAL
+assessment_sd |Lvl1Profile;
+mahalanobis_dist |Lvl1Profile;
+robustpca_dist |Lvl1Profile;
+average_response_time |Lvl1Profile;
+longstring_count |Lvl1Profile;
+mode_count |Lvl1Profile;
+{
+  0.3188646319306588
+  0.06056242452411665
+  -0.1312455927253888
+  1.300991712807336
+  0.1664490036144708
+  -0.2793059045067221
+  0.8185941385300164
+  0.9933098193569356
+  -1.138574217457739
+  0.03406239088555342
+  -0.02194386461255667
+  -0.08056697007808195
+  0.1286959774765726
+  -0.2480790171906986
+  1.024871623350817
+  1.676350670810905
+  -0.1560096247374763
+  -0.01577846864337933
+  0.3179072969090961
+  2.29937340508338
+  -0.04754268614249477
+  -0.7325542001522072
+  0.8510088795417692
+  5.229221442198807
+  -2.614802679742352
+  -0.9488773939363444
+  -2.550545549667529
+  2.949438747180746
+  -0.6188801233883472
+  -0.8880829500590601
+  0.6423165077771884
+  4.769187127037373
+  -0.7704208836835958
+  -1.223377593529837
+  1.230812872962627
+  2.695116230134763
+  -0.09676440990615214
+  1.094258428023281
+  -0.8330779549784809
+  3.037395768168848
+  -0.4830540670174133
+  1.616774471177884
+  -0.9766945310847418
+  0.2172648335507671
+  0.2009742887978023
+  0.3595101039667467
+  0.4265963950279436
+  0.4572116017644664
+  1.945427940236518
+  0.5553210392286616
+  1.055399042631064
+  0.768976504917537
+  4.151190462483374
+  1.24651216250229
+  2.089054428009029
+  0.6115277788651574
+  5.438997256470434
+  2.332995716682911
+  210.1636494521617
+  0.6140242919499613
+  0.4700850179623002
+  1.055115925503955
+  3.183940550712233
+  0.7149642642351784
+  0.7445314834153608
+  9.749994977074843e-06
+  2.519068201950534
+}
+end model
