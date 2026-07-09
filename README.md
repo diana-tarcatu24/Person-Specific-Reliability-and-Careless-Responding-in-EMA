@@ -57,7 +57,7 @@ Other folders:
 		More organized and illustrated relevant LatentGOLD output of the ML-LPA;
 	b. indices_unstandardized.dat
 		Contains the data that is used for the ML-LPA analysis. Is loaded using the syntax (03_ML_LPA_syntax.lgs) so it does not need to be loaded manually.
-c. ML_LPA_syntax_withparameters
+	c. ML_LPA_syntax_withparameters
 		Contains the same LatentGOLD syntax, but with estimated parameters. This can be loaded into LatentGOLD directly to get the whole output much more quickly.
 	d. Model4
 		Contains the LatentGOLD output of the chosen model (model 4)
