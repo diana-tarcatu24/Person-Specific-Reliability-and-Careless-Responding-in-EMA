@@ -33,11 +33,9 @@ Output files:
 Other folders:
 
 1. [**lpa/**](lpa/):
-
-	a. [*fits_lpa.xlsx*](lpa/fits_lpa.xlsx): More organized and illustrated relevant LatentGOLD output of the ML-LPA.
-	b. [*indices_unstandardized.dat*](lpa/indices_unstandardized.dat): Contains the data that is used for the ML-LPA analysis. Is loaded using the syntax (03_ML_LPA_syntax.lgs) so it does not need to be loaded manually.
-	c. [*ML_LPA_syntax_withparameters.lgs*](lpa/ML_LPA_syntax_withparameters.lgs): Contains the same LatentGOLD syntax, but with estimated parameters. This can be loaded into LatentGOLD directly to get the whole output much more quickly.
-	d. [*Model4*](lpa/Model4): Contains the LatentGOLD output of the chosen model (model 4). Necessary for some scripts.
-
+  1. [*fits_lpa.xlsx*](lpa/fits_lpa.xlsx): More organized and illustrated relevant LatentGOLD output of the ML-LPA.
+  2. [*indices_unstandardized.dat*](lpa/indices_unstandardized.dat): Contains the data that is used for the ML-LPA analysis. Is loaded using the syntax (03_ML_LPA_syntax.lgs) so it does not need to be loaded manually.
+	3. [*ML_LPA_syntax_withparameters.lgs*](lpa/ML_LPA_syntax_withparameters.lgs): Contains the same LatentGOLD syntax, but with estimated parameters. This can be loaded into LatentGOLD directly to get the whole output much more quickly.
+	4. [*Model4*](lpa/Model4): Contains the LatentGOLD output of the chosen model (model 4). Necessary for some scripts.
 2. [**rel_coef/**](rel_coef/): Contains all RDS output files from the initial reliability estimates for each participant, prepared or raw output with all parameters. Also contains these same output files for the profile-filtered datasets.
 
