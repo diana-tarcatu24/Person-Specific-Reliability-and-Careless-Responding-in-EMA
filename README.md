@@ -20,19 +20,24 @@ Script and syntax order:
 6. [*06_demographics_compliance.R*](06_demographics_compliance.R): Describes the sample in terms of basic demographics using stage 1 data file; and derives compliance numbers for the participants.
 
 Functions:
+
 1. [*00_functions.R*](00_functions.R): Contains all custom functions necessary for computing the CR indices and estimating person-specific reliability.
 
 Output files:
+
 1. [*df_indices_counts.RDS*](df_indices_counts.RDS): Contains the computed occasion-level CR indices.
 2. [*cr_rel.RDS*](cr_rel.RDS): Contains the initial reliability estimates and aggregated CR indices per person.
 3. [*complete.RDS*](complete.RDS): Contains the cr_rel.RDS data as well as the ML-LPA Level-2 class membership per person.
 4. [*complete_all.RDS*](complete_all.RDS): Contains the complete.RDS data as well as the reliability estimates for each Level-1 profile-filtered dataset.
 
 Other folders:
+
 1. [**lpa/**](lpa/):
+
 	a. [*fits_lpa.xlsx*](lpa/fits_lpa.xlsx): More organized and illustrated relevant LatentGOLD output of the ML-LPA.
 	b. [*indices_unstandardized.dat*](lpa/indices_unstandardized.dat): Contains the data that is used for the ML-LPA analysis. Is loaded using the syntax (03_ML_LPA_syntax.lgs) so it does not need to be loaded manually.
 	c. [*ML_LPA_syntax_withparameters.lgs*](lpa/ML_LPA_syntax_withparameters.lgs): Contains the same LatentGOLD syntax, but with estimated parameters. This can be loaded into LatentGOLD directly to get the whole output much more quickly.
 	d. [*Model4*](lpa/Model4): Contains the LatentGOLD output of the chosen model (model 4). Necessary for some scripts.
+
 2. [**rel_coef/**](rel_coef/): Contains all RDS output files from the initial reliability estimates for each participant, prepared or raw output with all parameters. Also contains these same output files for the profile-filtered datasets.
 
