@@ -7,8 +7,7 @@
 # if (!"esmpack" %in% rownames(installed.packages())) {
 #  remotes::install_github("wviechtb/esmpack")}
 
-if(!require(pacman))
-  install.packages("pacman")
+if (!require(pacman)) {install.packages("pacman")}
 pacman::p_load(
   "ggplot2",
   "future",
@@ -29,6 +28,7 @@ pacman::p_load(
 source("00_functions.R")
 
 # Load data stage 2
+#!# This line is not working well for me. I had to use sep = ",".
 data <- read.csv("data/WARND_stage2_c1234_trainingset_around_30min_v2025_11_10.csv", sep = ";")
 
 # Filter out values for which counter variable is NA
@@ -40,6 +40,7 @@ ema_items <-  c("sad_d", "stressed_d", "overwhelm_d", "nervous_d", "ruminate_d",
 rt_ema_items <- paste0("rt_", ema_items)
 
 # Convert RT variables to correct format instead of character
+#!# You could have used as.POSIXct(data$rt_irritable_d, format = "%Y-%m-%dT%H:%M:%OSZ", tz = "UTC")
 data <- data %>%
   mutate(
     across(all_of(rt_ema_items), ~ gsub("T", " ", .x)),
@@ -47,10 +48,15 @@ data <- data %>%
 
 # Analysis---- Estimate CR indices--------------
 # Individually define all indices (call functions for each separately)
+#!# This section is extremely slow. Cleaning the data before by removing rows 
+#!# with complete missingness on the variables of interest could have made this faster.
 sd_within_assessment <- calc_within_assessment_sd(data = data, 
                                           items = ema_items)
 mahalanobis <- calc_indicator_mahalanobis(data = data, 
                                           items = ema_items)
+#!# When I ran this one, I got a lot of messages:
+#!# Error in PcaHubert calculation for external_id: s994696303
+#!# Is this the expected behavior?
 robust_pca <- calc_indicator_rob_PCA_orthogonal_distance(data = data, 
                                           items = ema_items)
 psychometric_antonym <- calc_psychometric_antonym_violations(data = data, 
@@ -81,10 +87,16 @@ df_indices <- sd_within_assessment %>%
   left_join(longstring, by = c("external_id", "counter"))
 
 # Convert longstring and mode variables to counts instead of proportions (Diana)
-df_indices$longstring_count <- round(df_indices$longstring * 9)
-df_indices$mode_count <- round(df_indices$items_at_mode * 9)
+#!# Before you had df_indices$longstring and df_indices$items_at_mode. 
+#!# Those were not variables in df_indices, either you intended to directly use 
+#!# the objects lonstring and items_at_mode, but that is risky because they
+#!# might in on a different order.
+df_indices$longstring_count <- round(df_indices$longstring_count * 9)
+df_indices$mode_count <- round(df_indices$mode_count * 9)
 
 # Rename the other variables
+#!# All of this is unnecessary. All the variables names are already as they are 
+#!# in the left. This section cannot even be run.
 df_indices$assessment_sd <- df_indices$sd_within_assessment
 df_indices$mahalanobis_dist <- df_indices$mahalanobis
 df_indices$robustpca_dist <- df_indices$robust_pca
@@ -93,6 +105,8 @@ df_indices$average_response_time <- df_indices$mean_response_times
 df_indices$sd_response_time <- df_indices$sd_response_times
 
 # Save CR indices
+#!# I compared the objetc that I created with the one that you have saved.
+#!# Columns robustpca_dist and kValues do not match.
 saveRDS(df_indices,"df_indices_counts.RDS")
 
 # Analysis---- Perform DFA and estimate person-specific reliability------------------
@@ -137,6 +151,11 @@ warnd_pa_50 <- warnd_pa[!(warnd_pa$external_id %in% warnd_pa_exclude50), ]
 length(unique(warnd_pa_50$external_id)) #1168
 
 # Create time variable that gives the ordering of the measurements, consecutively for PA
+#!# This time variable is not entirely accurate because it is simply consecutive numbers.
+#!# As there are missing values, the best way to define this time was:
+#!# (day_num - 1) * 4 + prompt_num
+#!# Where 4 is the maximum number of prompts per day
+#!# It is unlikely that the results will change significantly.
 warnd_pa_50 <- warnd_pa_50 %>%
   arrange(external_id, date, prompt_num) %>%
   group_by(external_id) %>%
@@ -196,12 +215,15 @@ colnames(na_omega)[2] <- "omega_na"
 omega_pp <- merge(pa_omega, na_omega, by = "external_id", all = TRUE)
 
 # Save omega results for each participant
+#!# Again, I compared the omega_pp that I computed on my own and the one you 
+#!# saved as rds. It is not completely equal. Somehow, I obtain more NAs than 
+#!# you did.
 saveRDS(omega_pp, "rel_coef/dfa_omega_pp.rds")
 
 # Descriptive statistics of the DFA results-------
 summary(omega_pp)
 # See number of participants with both PA and NA omega values
-sum(complete.cases(omega_pp == TRUE)) # 1109 complete PA and NA estimates
+sum(complete.cases(omega_pp == TRUE)) # 1109 complete PA and NA estimates #!# 1100 for me
 
 # Set theme for plots
 theme_set(theme_bw() +
