@@ -37,6 +37,9 @@ ggplot(df_indices_long, aes(x = value)) +
 summary(df_indices)
 
 # For antonym violation, which is binary check if there is zero-variance
+#!# Why using sapply for this? why not simply:
+#!# var(df_indices$anto_violations, na.rm = TRUE) == 0
+#!# Unless you wanted to check this per person, in which case you needed tapply().
 sapply(df_indices["anto_violations"], function(x) var(x, na.rm = TRUE) == 0)
 
 # Check how many antonym violations are present
@@ -72,6 +75,9 @@ final <- merge(indices_pp_mean, wp_rel, by = "external_id", all = TRUE)
 summary(final) #1184 participants
 
 # Save file
+#!# Somehow, this does not match. I ran all the previous code, loading the
+#!# RDS files that you saved and loaded cr_rel.RDS in a different object.
+#!# Differences are in mode_mean, longstring_mean, and omega_pa. 
 saveRDS(final, "cr_rel.RDS")
 
 # Descriptive plot of the aggregated single indices---------------
@@ -193,6 +199,8 @@ df_indices <- df_indices[complete.cases(df_indices),]
 length(unique(df_indices$external_id)) #1107
 
 # Save data in dat format
+#!# The saved data in indices_unstandardized.dat does not match df_indices when
+#!# created with this script.
 write.table(df_indices, file="indices_unstandardized.dat", sep=" ", quote=FALSE, row.names = FALSE)
 
 # Next perform the ML-LPA in LatentGOLD using the syntax file ML_LPA_syntax and save results of Model 4.----
