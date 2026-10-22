@@ -5,7 +5,7 @@
 
 # Load packages-----
 # Load the necessary packages
-if(!require(pacman)) install.packages("pacman")
+if (!require(pacman)) {install.packages("pacman")}
 pacman::p_load("dplyr", "tidyr", "ggplot2")
 
 # # Descriptives of each CR single index at the occasion level----------------------

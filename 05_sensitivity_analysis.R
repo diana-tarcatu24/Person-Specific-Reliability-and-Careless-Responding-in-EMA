@@ -3,8 +3,7 @@
 # Initial and profile-filtered reliabilities are compared and correlated.
 
 #Load packages------
-if(!require(pacman))
-  install.packages("pacman")
+if (!require(pacman)) {install.packages("pacman")}
 pacman::p_load(
   "ggplot2",
   "future",
@@ -31,6 +30,9 @@ ml_lpa <- read.table("lpa/Model4.txt", header = TRUE, sep = "", dec = ".")
 ml_lpa_c <- read.table("lpa/indices_unstandardized.dat", header = TRUE, sep = ",", dec = ".")
 
 # Merge them by indices and id because no one occasion has the exact id and exact same indices
+#!# Risky merge but it is correct. I checked by visually comparing the following:
+#!# ml_lpa[ml_lpa$external_id == ml_lpa$external_id[1] & ml_lpa$assessment_sd == ml_lpa$assessment_sd[5], ]
+#!# ml_lpa_c[ml_lpa_c$external_id == ml_lpa$external_id[1] & ml_lpa_c$assessment_sd == ml_lpa$assessment_sd[5], ]
 full <- left_join(ml_lpa, ml_lpa_c,
                   by = c("external_id","assessment_sd","mahalanobis_dist",
                          "robustpca_dist","anto_violations","average_response_time",
@@ -38,6 +40,7 @@ full <- left_join(ml_lpa, ml_lpa_c,
 # Also manually check afterwards if they align well, at least for a few participants!!!
 
 # Load original dataset for affect items and day/beep numbers
+#!# For me it works with sep = ","
 original <- read.csv("data/WARND_stage2_c1234_trainingset_around_30min_v2025_11_10.csv", sep = ";")
 
 original <- original |> 
@@ -143,6 +146,7 @@ bad_id_na <- c("s965160590","s648328364")
 warnd_na_50 <- warnd_na_50[!(warnd_na_50$external_id %in% bad_id_na),]
 
 #run dfa function 
+#!# Did not run this due to how long it takes.
 dfa_omega_pa <- esm_dfa_omega(data = warnd_pa_50, idlab = "external_id", timelab = "time", items = pa)
 
 dfa_omega_na <- esm_dfa_omega(data = warnd_na_50, idlab = "external_id", timelab = "time", items = na)
@@ -163,6 +167,12 @@ colnames(na_omega_inconsistent)[2] <- "omega_na_inconsistent"
 omega_pp_inconsistent <- merge(pa_omega_inconsistent, na_omega_inconsistent, by = "external_id", all = TRUE)
 
 #save as rds
+#!# I loaded the previous RDS (lines 155-156) and ran the code from lines 159 
+#!# to 167. Then loaded the dfa_omega_pp_inconsistent.rds and compared with the
+#!# omega_pp_inconsistent object. It matches.
+#!# I did not continue reviewing this script as it takes very long to run. But 
+#!# I suspect it is ok and my comments on the file 01_estimate_indices_and_dfa.R
+#!# regarding the time variable would also apply for these sensitivity analyses.
 saveRDS(omega_pp_inconsistent, "rel_coef/dfa_omega_pp_inconsistent.rds")
 
 # Plots inconsistent-filtered dataset
