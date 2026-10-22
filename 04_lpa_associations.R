@@ -9,6 +9,13 @@ library(ggplot2)
 # Plot distribution of CR indices across level-1 profiles-------
 
 # Manually input values from Excel file where necessary LatentGOLD output is organized and visualized
+#!# Unclear comment. I do not understand what is going on here or where these numbers
+#!# come from.
+#!# If this comes from the file fits_LPA.xlsx, you could have copied the relevant
+#!# table into a new sheet and load only that sheet into R, or copy them into a 
+#!# new excel file, csv, txt, or dat file and load that file into R.
+#!# To directly read Excel files, you can use, for example, the package readxl,
+#!# which allows you to read just one sheet in the workbook with read_excel(). 
 assessment_sd <- c(-0.26,0.00,0.60,-0.24)
 maha_dist <- c(-0.12,0.88,-0.74,-0.18)
 robust_pca <- c(-0.28,0.94,-0.57,-0.09)
@@ -20,7 +27,7 @@ mode <- c(-0.38,-0.72,1.15,0.79)
 # Define profile labels
 profile <- c("Careful", "Inconsistent", "Invariable", "Slow RT")
 
-# Create completeframe with the necessary variables
+# Create complete frame with the necessary variables
 indices_centred <- data.frame(profile,assessment_sd,maha_dist,robust_pca,antonym,rt,longstring,mode)
 
 # Long format for plotting
@@ -72,6 +79,7 @@ colnames(class_pp)[1] <- "external_id"
 complete <- merge(final, class_pp, by = "external_id", all = TRUE)
 
 # Save complete file
+#!# This one matches!!!
 saveRDS(complete, "complete.RDS")
 
 # See how many belong to which class
@@ -109,6 +117,8 @@ ggplot(class_freq, aes(x = factor(class_label), y = n, fill = factor(class_label
 
 # Distribution of profiles across classes; add the variables manually from latentGOLD
 # Create completeframe
+#!# If these numbers come from the xlsx file, same as previous comment,
+#!# you could have copy them into a new sheet or a new file and load that instead.
 classes_profiles <- data.frame( Profile = factor(rep(c("Careful", "Inconsistent", "Invariable", "Slow RT"),2),
                                                  levels = c("Careful", "Inconsistent", "Invariable", "Slow RT")),
                                 Probability = c(0.6209,0.1997,0.1279,0.0515, # Class 1
