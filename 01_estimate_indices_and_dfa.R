@@ -118,6 +118,12 @@ warnd_ema <- data[, c("external_id", "date", "day_num",
                       "irritable_d", "cheerful_d", 
                       "motivated_d", "relaxed_d")]
 
+#!# Order data by ID, day number and prompt number.
+#!# Base R
+warnd_ema <- warnd_ema[order(warnd_ema$external_id, warnd_ema$day_num, warnd_ema$prompt_num),]
+#!# tydiverse
+# warnd_ema <- warnd_ema %>% arrange(external_id, day_num, prompt_num) 
+
 # Create positive affect (PA) vector, 3 items
 pa <- c("relaxed_d", "cheerful_d", "motivated_d")
 
@@ -135,8 +141,10 @@ n_miss_na <- apply(warnd_ema[, c(na)], 1, function(x) sum(is.na(x)))
 warnd_na <- warnd_ema[n_miss_na != 6, ]
 
 # Compute compliance per participant
-compliance_pa <- esmpack::calc.nomiss("external_id", "external_id", warnd_pa)
-compliance_na <- esmpack::calc.nomiss("external_id", "external_id", warnd_na)
+#!# This code was not doing anything because of the quotation marks.
+#!# In my original code, there were no quotation marks.
+compliance_pa <- esmpack::calc.nomiss(external_id, external_id, warnd_pa)
+compliance_na <- esmpack::calc.nomiss(external_id, external_id, warnd_na)
 
 # Clean up
 rm(n_miss_pa, n_miss_na)
@@ -148,7 +156,7 @@ warnd_pa_exclude50 <- names(which(compliance_pa < 50))
 warnd_pa_50 <- warnd_pa[!(warnd_pa$external_id %in% warnd_pa_exclude50), ]
 
 # View how many participants are left for PA
-length(unique(warnd_pa_50$external_id)) #1168
+length(unique(warnd_pa_50$external_id)) #1168 ---> #1033
 
 # Create time variable that gives the ordering of the measurements, consecutively for PA
 #!# This time variable is not entirely accurate because it is simply consecutive numbers.
@@ -156,11 +164,12 @@ length(unique(warnd_pa_50$external_id)) #1168
 #!# (day_num - 1) * 4 + prompt_num
 #!# Where 4 is the maximum number of prompts per day
 #!# It is unlikely that the results will change significantly.
-warnd_pa_50 <- warnd_pa_50 %>%
-  arrange(external_id, date, prompt_num) %>%
-  group_by(external_id) %>%
-  mutate(time = row_number()) %>%
-  ungroup()
+#!# Here is the solution with base R
+warnd_pa_50$time <- (warnd_pa_50$day_num - 1) * 5 + warnd_pa_50$prompt_num
+
+#!# Here is the solution with tydiverse #!# I did not get any errors with this.
+# warnd_pa_50_A <- warnd_pa_50 %>%
+#   mutate(time = (day_num - 1) * 5 + prompt_num)
 
 # Identify participants with less than 50 observations NA
 warnd_na_exclude50 <- names(which(compliance_na < 50))
@@ -169,7 +178,7 @@ warnd_na_exclude50 <- names(which(compliance_na < 50))
 warnd_na_50 <- warnd_na[!(warnd_na$external_id %in% warnd_na_exclude50), ]
 
 # View how many participants are left NA
-length(unique(warnd_na_50$external_id)) #1168
+length(unique(warnd_na_50$external_id)) #1168 ---> 1032
 
 # Create time variable that gives the ordering of the measurements, consecutively for NA
 warnd_na_50 <- warnd_na_50 %>%
