@@ -143,6 +143,8 @@ warnd_ema <- data[, c("external_id", "date", "day_num",
 
 #!# Order data by ID, day number and prompt number.
 warnd_ema <- warnd_ema[order(warnd_ema$external_id, warnd_ema$day_num, warnd_ema$prompt_num),]
+#!# tydiverse
+# warnd_ema <- warnd_ema %>% arrange(external_id, day_num, prompt_num) 
 
 # Create positive affect (PA) vector, 3 items
 pa <- c("relaxed_d", "cheerful_d", "motivated_d")
@@ -161,6 +163,9 @@ n_miss_na <- apply(warnd_ema[, c(na)], 1, function(x) sum(is.na(x)))
 warnd_na <- warnd_ema[n_miss_na != 6, ]
 
 # Compute compliance per participant
+#!# This code was not doing anything because of the quotation marks.
+#!# In my original code, there were no quotation marks.
+#!D# Removed quotation marks.
 compliance_pa <- esmpack::calc.nomiss(external_id, external_id, warnd_pa)
 compliance_na <- esmpack::calc.nomiss(external_id, external_id, warnd_na)
 
@@ -178,6 +183,20 @@ length(unique(warnd_pa_50$external_id)) #1033
 
 # Create time variable that gives the ordering of the measurements, consecutively for PA
 warnd_pa_50$time <- (warnd_pa_50$day_num - 1) * 5 + warnd_pa_50$prompt_num
+
+# Create time variable that gives the ordering of the measurements, consecutively for PA
+#!# This time variable is not entirely accurate because it is simply consecutive numbers.
+#!# As there are missing values, the best way to define this time was:
+#!# (day_num - 1) * 4 + prompt_num
+#!# Where 4 is the maximum number of prompts per day
+#!# It is unlikely that the results will change significantly.
+#!# Here is the solution with base R
+warnd_pa_50$time <- (warnd_pa_50$day_num - 1) * 5 + warnd_pa_50$prompt_num
+
+#!# Here is the solution with tydiverse #!# I did not get any errors with this.
+# warnd_pa_50_A <- warnd_pa_50 %>%
+#   mutate(time = (day_num - 1) * 5 + prompt_num)
+#!D# I used the base R solution.
 
 # Identify participants with less than 50 observations NA
 warnd_na_exclude50 <- names(which(compliance_na < 50))
