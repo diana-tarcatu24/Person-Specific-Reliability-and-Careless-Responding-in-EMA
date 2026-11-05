@@ -21,7 +21,8 @@ pacman::p_load(
   "lavaan",
   "psych",
   "dynr",
-  "lme4")
+  "lme4",
+  "rrcov")
 
 # Load data and prepare for analysis-------------
 # Source functions necessary for estimating CR indices and the DFA
@@ -29,7 +30,9 @@ source("00_functions.R")
 
 # Load data stage 2
 #!# This line is not working well for me. I had to use sep = ",".
-data <- read.csv("data/WARND_stage2_c1234_trainingset_around_30min_v2025_11_10.csv", sep = ";")
+#!D# I have it with ";" for some reason, maybe I saved it with this delimiter long ago.
+#!D# I changed my data files to "," as the delimiter, and updated the scripts accordingly.
+data <- read.csv("data/WARND_stage2_c1234_trainingset_around_30min_v2025_11_10.csv", sep = ",")
 
 # Filter out values for which counter variable is NA
 data <- data |> 
@@ -39,17 +42,26 @@ data <- data |>
 ema_items <-  c("sad_d", "stressed_d", "overwhelm_d", "nervous_d", "ruminate_d", "irritable_d", "cheerful_d", "motivated_d", "relaxed_d")
 rt_ema_items <- paste0("rt_", ema_items)
 
+# Remove rows with complete missingness for relevant items
+data <- data |>
+  filter(!if_all(all_of(ema_items), is.na))
+
 # Convert RT variables to correct format instead of character
 #!# You could have used as.POSIXct(data$rt_irritable_d, format = "%Y-%m-%dT%H:%M:%OSZ", tz = "UTC")
+#!D# Changed it to as.POSIXct, applying it to all rt variables at once
 data <- data %>%
   mutate(
-    across(all_of(rt_ema_items), ~ gsub("T", " ", .x)),
-    across(all_of(rt_ema_items), ~ gsub("Z", "", .x)))
+    across(all_of(rt_ema_items), 
+    ~ as.POSIXct(.x, format = "%Y-%m-%dT%H:%M:%OSZ", tz = "UTC")))
 
 # Analysis---- Estimate CR indices--------------
 # Individually define all indices (call functions for each separately)
 #!# This section is extremely slow. Cleaning the data before by removing rows 
 #!# with complete missingness on the variables of interest could have made this faster.
+#!D# I added above the removal of rows with complete missingness on the items.
+#!D# I included only the affect items, because for rt items it is always NA when the specific 
+#!D# affect item is also NA.
+
 sd_within_assessment <- calc_within_assessment_sd(data = data, 
                                           items = ema_items)
 mahalanobis <- calc_indicator_mahalanobis(data = data, 
@@ -57,6 +69,10 @@ mahalanobis <- calc_indicator_mahalanobis(data = data,
 #!# When I ran this one, I got a lot of messages:
 #!# Error in PcaHubert calculation for external_id: s994696303
 #!# Is this the expected behavior?
+#!D# There was a mistake I made when cleaning up the loaded packages. I accidentally
+#!D# removed the rrcov package, which is necessary for calling the robust PCA function.
+#!D# When you run it now, it should not have that error so many times, a few times is okay.
+
 robust_pca <- calc_indicator_rob_PCA_orthogonal_distance(data = data, 
                                           items = ema_items)
 psychometric_antonym <- calc_psychometric_antonym_violations(data = data, 
@@ -86,7 +102,7 @@ df_indices <- sd_within_assessment %>%
   left_join(items_at_mode, by = c("external_id", "counter")) %>%
   left_join(longstring, by = c("external_id", "counter"))
 
-# Convert longstring and mode variables to counts instead of proportions (Diana)
+# Convert longstring and mode variables to counts instead of proportions
 #!# Before you had df_indices$longstring and df_indices$items_at_mode. 
 #!# Those were not variables in df_indices, either you intended to directly use 
 #!# the objects lonstring and items_at_mode, but that is risky because they
@@ -97,17 +113,24 @@ df_indices$mode_count <- round(df_indices$mode_count * 9)
 # Rename the other variables
 #!# All of this is unnecessary. All the variables names are already as they are 
 #!# in the left. This section cannot even be run.
-df_indices$assessment_sd <- df_indices$sd_within_assessment
-df_indices$mahalanobis_dist <- df_indices$mahalanobis
-df_indices$robustpca_dist <- df_indices$robust_pca
-df_indices$anto_violations <- df_indices$psychometric_antonym
-df_indices$average_response_time <- df_indices$mean_response_times
-df_indices$sd_response_time <- df_indices$sd_response_times
+#!D# That's right. Removed it.
 
 # Save CR indices
 #!# I compared the objetc that I created with the one that you have saved.
 #!# Columns robustpca_dist and kValues do not match.
+#!D# The robust pca function gives a different number of NA columns each time.
+#!D# I ran it on the exact same script and data with no changes over 8 times, and each
+#!D# time I get a different number of NAs for it. I think it differs every single time it is called
+#!D# in terms of the participants with succesful derivation of robust pca values (and thus kvalues). The non-missing values
+#!D# are always the exact same numerically across trials though.(checked with all.equal())
+#!D# According to rrcov documentation online, the PcaHubert() function has some default
+#!D# arguments with "random directions to use for computing the outlyingness", which could
+#!D# be the reason for differing output across runs. But all the other indices should be perfectly reproducible.
 saveRDS(df_indices,"df_indices_counts.RDS")
+
+# Clean environment
+rm(df_indices, items_at_mode, longstring, mahalanobis, mean_response_times,psychometric_antonym,
+   robust_pca, sd_response_times, sd_within_assessment)
 
 # Analysis---- Perform DFA and estimate person-specific reliability------------------
 
@@ -117,6 +140,9 @@ warnd_ema <- data[, c("external_id", "date", "day_num",
                       "overwhelm_d", "nervous_d", "ruminate_d", 
                       "irritable_d", "cheerful_d", 
                       "motivated_d", "relaxed_d")]
+
+#!# Order data by ID, day number and prompt number.
+warnd_ema <- warnd_ema[order(warnd_ema$external_id, warnd_ema$day_num, warnd_ema$prompt_num),]
 
 # Create positive affect (PA) vector, 3 items
 pa <- c("relaxed_d", "cheerful_d", "motivated_d")
@@ -135,8 +161,8 @@ n_miss_na <- apply(warnd_ema[, c(na)], 1, function(x) sum(is.na(x)))
 warnd_na <- warnd_ema[n_miss_na != 6, ]
 
 # Compute compliance per participant
-compliance_pa <- esmpack::calc.nomiss("external_id", "external_id", warnd_pa)
-compliance_na <- esmpack::calc.nomiss("external_id", "external_id", warnd_na)
+compliance_pa <- esmpack::calc.nomiss(external_id, external_id, warnd_pa)
+compliance_na <- esmpack::calc.nomiss(external_id, external_id, warnd_na)
 
 # Clean up
 rm(n_miss_pa, n_miss_na)
@@ -148,19 +174,10 @@ warnd_pa_exclude50 <- names(which(compliance_pa < 50))
 warnd_pa_50 <- warnd_pa[!(warnd_pa$external_id %in% warnd_pa_exclude50), ]
 
 # View how many participants are left for PA
-length(unique(warnd_pa_50$external_id)) #1168
+length(unique(warnd_pa_50$external_id)) #1033
 
 # Create time variable that gives the ordering of the measurements, consecutively for PA
-#!# This time variable is not entirely accurate because it is simply consecutive numbers.
-#!# As there are missing values, the best way to define this time was:
-#!# (day_num - 1) * 4 + prompt_num
-#!# Where 4 is the maximum number of prompts per day
-#!# It is unlikely that the results will change significantly.
-warnd_pa_50 <- warnd_pa_50 %>%
-  arrange(external_id, date, prompt_num) %>%
-  group_by(external_id) %>%
-  mutate(time = row_number()) %>%
-  ungroup()
+warnd_pa_50$time <- (warnd_pa_50$day_num - 1) * 5 + warnd_pa_50$prompt_num
 
 # Identify participants with less than 50 observations NA
 warnd_na_exclude50 <- names(which(compliance_na < 50))
@@ -169,14 +186,10 @@ warnd_na_exclude50 <- names(which(compliance_na < 50))
 warnd_na_50 <- warnd_na[!(warnd_na$external_id %in% warnd_na_exclude50), ]
 
 # View how many participants are left NA
-length(unique(warnd_na_50$external_id)) #1168
+length(unique(warnd_na_50$external_id)) #1032
 
 # Create time variable that gives the ordering of the measurements, consecutively for NA
-warnd_na_50 <- warnd_na_50 %>%
-  arrange(external_id, date, prompt_num) %>%
-  group_by(external_id) %>%
-  mutate(time = row_number()) %>%
-  ungroup()
+warnd_na_50$time <- (warnd_na_50$day_num - 1) * 5 + warnd_na_50$prompt_num
 
 # Clean up
 rm(warnd_pa_exclude50, warnd_na_exclude50, warnd_pa, warnd_na)
@@ -184,16 +197,6 @@ rm(warnd_pa_exclude50, warnd_na_exclude50, warnd_pa, warnd_na)
 # Make sure both are data frame class
 warnd_pa_50 <- as.data.frame(warnd_pa_50)
 warnd_na_50 <- as.data.frame(warnd_na_50)
-
-# Remove problematic participants for PA (participants which the function crashes for)
-bad_id_pa <- c("s189131752","s766624685","s936618974") 
-warnd_pa_50 <- warnd_pa_50[!(warnd_pa_50$external_id %in% bad_id_pa),]
-# remove problematic participants NA (participants which the function crashes for)
-bad_id_na <- c("s189131752","s422669026","s429030730","s473668130","s511810968","s690920015","s766624685","s936618974")
-warnd_na_50 <- warnd_na_50[!(warnd_na_50$external_id %in% bad_id_na),]
-
-# Note. to see the ID of the problematic participants, use (e.g.):
-# unique(warnd_pa_50$external_id)[114]
 
 # Run DFA function for PA, respectively NA items 
 dfa_omega_pa <- esm_dfa_omega(data = warnd_pa_50, idlab = "external_id", timelab = "time", items = pa)
@@ -218,12 +221,13 @@ omega_pp <- merge(pa_omega, na_omega, by = "external_id", all = TRUE)
 #!# Again, I compared the omega_pp that I computed on my own and the one you 
 #!# saved as rds. It is not completely equal. Somehow, I obtain more NAs than 
 #!# you did.
+#!D# Now it should be the correct file. Checked!
 saveRDS(omega_pp, "rel_coef/dfa_omega_pp.rds")
 
 # Descriptive statistics of the DFA results-------
 summary(omega_pp)
 # See number of participants with both PA and NA omega values
-sum(complete.cases(omega_pp == TRUE)) # 1109 complete PA and NA estimates #!# 1100 for me
+sum(complete.cases(omega_pp == TRUE)) # 985
 
 # Set theme for plots
 theme_set(theme_bw() +
@@ -254,6 +258,5 @@ ggplot(omega_pp, aes(x = omega_pa, y = omega_na)) +
        y = expression(omega["NA"]^w)) + 
   scale_x_continuous(limits = c(0,1)) +
   ggpubr::stat_cor()
-
 
 # Next, go to script CRindices_associations to aggregate the CR indices and correlate with reliability----
