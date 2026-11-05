@@ -10,6 +10,11 @@ The analyses consist of:
 
 The analyses used the WARN-D stage two (EMA stage) dataset with 1184 participants. Input data files are placed in the /data folder, separately for stage 1 and stage 2. Necessary packages are loaded in each script. 
 
+Data availability and reproducibility
+The data used in this study cannot be shared publicly due to data protection and confidentiality restrictions. Therefore, the original input data files are hidden from this repository. 
+However, several scripts can be executed using the provided RDS files containing analysis results, such as CR indices, reliability estimates, and latent profile and class membership information. These files do not contain original item-level responses or personal identifiers. 
+Scripts that require the original input data cannot be run independently without authorized access to the data. Note that the version of the WARN-D data obtained at a different date may slightly differ from the version used in the present study, which may affect the reproducibility of the exact results.
+
 Script and syntax order:
 
 1. [*01_estimate_indices_and_dfa.R*](01_estimate_indices_and_dfa.R): Computes all occasion-level CR single indices; performs DFA to derive person-specific reliability; and derives descriptives and constructs plots for reliability estimates.
@@ -38,3 +43,4 @@ Other folders:
     3. [*ML-LPA_syntax_withparameters.lgs*](lpa/ML-LPA_syntax_withparameters.lgs): Contains the same LatentGOLD syntax, but with estimated parameters. This can be loaded directly into LatentGOLD to obtain the complete output much more quickly.
     4. [*Model4.txt*](lpa/Model4.txt): Contains the LatentGOLD output of the selected model (Model 4). Necessary for some scripts.
 2. [**rel_coef/**](rel_coef/): Contains all RDS output files from the initial reliability estimates for each participant, including prepared and raw output with all parameters. It also contains the corresponding output files for the profile-filtered datasets.
+3. [**figures/**](figures/): Contains all the figures included in the manuscript and supplementary materials in PDF format.
