@@ -182,9 +182,6 @@ warnd_pa_50 <- warnd_pa[!(warnd_pa$external_id %in% warnd_pa_exclude50), ]
 length(unique(warnd_pa_50$external_id)) #1033
 
 # Create time variable that gives the ordering of the measurements, consecutively for PA
-warnd_pa_50$time <- (warnd_pa_50$day_num - 1) * 5 + warnd_pa_50$prompt_num
-
-# Create time variable that gives the ordering of the measurements, consecutively for PA
 #!# This time variable is not entirely accurate because it is simply consecutive numbers.
 #!# As there are missing values, the best way to define this time was:
 #!# (day_num - 1) * 4 + prompt_num
