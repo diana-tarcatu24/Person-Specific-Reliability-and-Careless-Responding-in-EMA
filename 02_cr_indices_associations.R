@@ -6,7 +6,8 @@
 # Load packages-----
 # Load the necessary packages
 if (!require(pacman)) {install.packages("pacman")}
-pacman::p_load("dplyr", "tidyr", "ggplot2")
+pacman::p_load("dplyr")
+#!D# Less packages because of removed plots.
 
 # # Descriptives of each CR single index at the occasion level----------------------
 # Load CR single indices (per occasion)
@@ -16,31 +17,19 @@ indices <- c("assessment_sd", "mahalanobis_dist", "robustpca_dist",
              "anto_violations", "average_response_time", "sd_response_time",
              "longstring_count", "mode_count")
 
-# Pivot the df_indices to long format for ggplot
-df_indices_long <- dplyr::select(df_indices, dplyr::all_of(indices)) %>%
-  tidyr::pivot_longer(cols = everything(), 
-                      names_to = "variable", 
-                      values_to = "value")
+#!D# Get rid of plot; descriptives instead for the manuscript.
 
-# Plot distributions using ggplot
-ggplot(df_indices_long, aes(x = value)) +
-  geom_histogram(bins = 30, fill = "lightgoldenrod4", 
-                 color = "white", 
-                 alpha = 0.8) +
-  facet_wrap(~ variable, scales = "free", ncol = 2) +
-  theme_minimal() +
-  labs(title = "Distributions of Indices",
-       x = "Value", y = "Count")
-
-# Plot is not very useful honestly for multiple indices at the occasion level
-# Instead derive descriptives of the indices
 summary(df_indices)
 
 # For antonym violation, which is binary check if there is zero-variance
 #!# Why using sapply for this? why not simply:
 #!# var(df_indices$anto_violations, na.rm = TRUE) == 0
 #!# Unless you wanted to check this per person, in which case you needed tapply().
-sapply(df_indices["anto_violations"], function(x) var(x, na.rm = TRUE) == 0)
+#!D# I copy pasted this from Leonie's script, it is framed as checking non-zero variance
+#!D# for the antonym violations, which are harder to check because they're binary.
+#!D# But because it is not framed as "per person", we can keep it with var() I think.
+#sapply(df_indices["anto_violations"], function(x) var(x, na.rm = TRUE) == 0)
+var(df_indices$anto_violations, na.rm = TRUE) == 0
 
 # Check how many antonym violations are present
 table(df_indices$anto_violations)
@@ -68,11 +57,11 @@ indices_pp_mean <- df_indices %>%
             longstring_mean = mean(longstring_count, na.rm = TRUE))
 
 # Merge the reliability and CR indices per person 
-#added all = TRUE so all participants are kept even if they have NA in one df_indicesframe but not the other
+#added all = TRUE so all participants are kept even if they have NA in one df_indices frame but not the other
 final <- merge(indices_pp_mean, wp_rel, by = "external_id", all = TRUE)
 
 # Inspect 
-summary(final) #1184 participants
+summary(final)
 
 # Save file
 #!# Somehow, this does not match. I ran all the previous code, loading the
@@ -80,115 +69,19 @@ summary(final) #1184 participants
 #!# Differences are in mode_mean, longstring_mean, and omega_pa. 
 saveRDS(final, "cr_rel.RDS")
 
-# Descriptive plot of the aggregated single indices---------------
-
-# Vector with the indices
-indices <- c("assess_sd_mean",  "longstring_mean", "mode_mean",
-             "mahal_dist_mean", "pca_dist_mean",
-             "anto_mean", "rt_mean_mean", "rt_sd_mean")
-
-# Pivot the data to long format for ggplot
-data_long <- dplyr::select(indices_pp_mean, dplyr::all_of(indices)) %>%
-  tidyr::pivot_longer(cols = everything(), 
-                      names_to = "variable", 
-                      values_to = "value")
-
-# Reorder and rename indices
-data_long$variable <- factor(
-  data_long$variable,
-  levels = c(
-    "assess_sd_mean",
-    "longstring_mean",
-    "mode_mean",
-    "mahal_dist_mean",
-    "pca_dist_mean",
-    "anto_mean",
-    "rt_mean_mean",
-    "rt_sd_mean"),
-  labels = c(
-    "Assessment SD",
-    "Longstring Count",
-    "Mode Count",
-    "Mahalanobis Distance",
-    "Robust PCA Distance",
-    "Antonym Violation",
-    "Average RT",
-    "SD of RTs"))
-
-# Plot distributions of aggregated indices using ggplot
-ggplot(data_long, aes(x = value)) +
-  geom_histogram(bins = 30, fill = "lightgoldenrod4", 
-                 color = "white", 
-                 alpha = 0.8) +
-  facet_wrap(~ variable, scales = "free", ncol = 2) +
-  theme_minimal() +
-  labs(title = "Distributions of Indices Aggregated at the Person Level",
-       x = "Value", y = "Count")
+#!D# Remove plots, keep descriptives
 
 # Correlate CR indices with DFA omegas----------
-# See correlation matrix for all variables; keep 2 digits
-cor_matrix <- round(cor(final[,-which(names(final) == "external_id")],
-                        use = "pairwise.complete.obs"), digits = 2)
-# view correlation matrix
-cor_matrix
+# See correlation matrix for all variables
+#!D# Updated to see p-values too
+cor_matrix <- Hmisc::rcorr(as.matrix(final[,-which(names(final) == "external_id")]),
+                        type = "pearson")
 
-# Convert to long format for mean
-final_long_mean <- final %>%
-  pivot_longer(cols = c(assess_sd_mean, mahal_dist_mean, pca_dist_mean,
-                        anto_mean, rt_mean_mean, rt_sd_mean, mode_mean, longstring_mean), 
-               names_to = "index",
-               values_to = "value")
+# view correlation matrix and p-value matrix
+round(cor_matrix$r, digits = 2)
+round(cor_matrix$P, digits = 3)
 
-# Reorder and rename indices for the plots
-final_long_mean$index <- factor(
-  final_long_mean$index,
-  
-  levels = c(
-    "assess_sd_mean",
-    "longstring_mean",
-    "mode_mean",
-    "mahal_dist_mean",
-    "pca_dist_mean",
-    "anto_mean",
-    "rt_mean_mean",
-    "rt_sd_mean"),
-  labels = c(
-    "Assessment SD",
-    "Longstring Count",
-    "Mode Count",
-    "Mahalanobis Distance",
-    "Robust PCA Distance",
-    "Antonym Violation",
-    "Average RT",
-    "SD of RTs"))
-
-# Plot scatterplot grids for reliability PA and CR indices
-ggplot(final_long_mean, aes(x= value, y = omega_pa)) + 
-  geom_point(size = 0.5, shape = 19, position = position_jitter(width = 0.02, height = 0.02)) + 
-  geom_smooth(method = "lm", color = "khaki2") +
-  facet_wrap(~index, scales = "free") +
-  labs(x = "Careless Responding Index",
-       y = "DFA reliability for PA Items",
-       title = "Correlation Between CR Indices and Reliability for PA") +
-  ggpubr::stat_cor(method = "pearson",
-                   label.x = Inf,
-                   label.y = Inf,
-                   hjust = 1,
-                   vjust = 8) 
-
-# Plot scatterplot grids for reliability NA and CR indices
-ggplot(final_long_mean, aes(x= value, y = omega_na)) + 
-  geom_point(size = 0.5, shape = 19, position = position_jitter(width = 0.02, height = 0.02)) + 
-  geom_smooth(method = "lm", color = "lightskyblue4") +
-  facet_wrap(~index, scales = "free") +
-  labs(x = "Careless Responding Index",
-       y = "DFA reliability for NA Items",
-       title = "Correlation Between CR Indices and Reliability for NA") +
-  ggpubr::stat_cor(method = "pearson",
-                   label.x = Inf,
-                   label.y = Inf,
-                   hjust = 1,
-                   vjust = 8) 
+#!D# Remove plots because we turn them to table in the manuscript
 
 # Prepare CR indices for input in LatentGOLD to perform the ML-LPA-------
 
@@ -201,7 +94,9 @@ length(unique(df_indices$external_id)) #1107
 # Save data in dat format
 #!# The saved data in indices_unstandardized.dat does not match df_indices when
 #!# created with this script.
-write.table(df_indices, file="indices_unstandardized.dat", sep=" ", quote=FALSE, row.names = FALSE)
+write.table(df_indices, file="lpa/indices_unstandardized.dat", sep=" ", quote=FALSE, row.names = FALSE)
+#!D# To test if indices unstandardized matches, load as test <- read.table("lpa/indices_unstandardized.dat", sep = " ", header = TRUE)
+#!D# The only differences that might show when loading are string class instead of numeric 
 
 # Next perform the ML-LPA in LatentGOLD using the syntax file ML_LPA_syntax and save results of Model 4.----
 # If you want to just load the ML-LPA already without estimating yourself, next go to script lpa_associations to plot level-1 profiles
