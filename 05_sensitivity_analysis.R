@@ -27,7 +27,21 @@ source("00_functions.R")
 ml_lpa <- read.table("lpa/Model4.txt", header = TRUE, sep = "", dec = ".")
 # Load data that also has counter variable; the LatentGOLD output reordered the measurement occasions
 # Therefore we have to merge and reorder the observations using the input file
-ml_lpa_c <- read.table("lpa/indices_unstandardized.dat", header = TRUE, sep = ",", dec = ".")
+ml_lpa_c <- read.table("lpa/indices_unstandardized.dat", header = TRUE, sep = "", dec = ".")
+
+# Check duplicate rows within each dataset
+ml_lpa %>%
+  count(across(all_of(c("external_id", "assessment_sd", "mahalanobis_dist",
+                        "robustpca_dist", "anto_violations", "average_response_time",
+                        "longstring_count", "mode_count"))))%>%
+  filter (n>1)
+
+ml_lpa_c %>%
+  count(across(all_of(c("external_id", "assessment_sd", "mahalanobis_dist",
+                        "robustpca_dist", "anto_violations", "average_response_time",
+                        "longstring_count", "mode_count"))))%>%
+  filter (n>1)
+# No duplicate row for any of them
 
 # Merge them by indices and id because no one occasion has the exact id and exact same indices
 #!# Risky merge but it is correct. I checked by visually comparing the following:
@@ -38,17 +52,27 @@ full <- left_join(ml_lpa, ml_lpa_c,
                          "robustpca_dist","anto_violations","average_response_time",
                          "longstring_count","mode_count"))
 # Also manually check afterwards if they align well, at least for a few participants!!!
+#!D# Checked for 10 participants at random, multiple rows (with the correct indices_unstandardized file now), it all aligned!
+#!D# Also added the code above to check whether there are any duplicate rows before doing the merge.
+#!D# I think checking this is indeed necessary for the script itself with a merge like this.
 
 # Load original dataset for affect items and day/beep numbers
 #!# For me it works with sep = ","
-original <- read.csv("data/WARND_stage2_c1234_trainingset_around_30min_v2025_11_10.csv", sep = ";")
+#!D# Changed!
+original <- read.csv("data/WARND_stage2_c1234_trainingset_around_30min_v2025_11_10.csv", sep = ",")
 
 original <- original |> 
   filter(!is.na(counter))
 
 # Join datasets
-data <- inner_join(original,full,
+data <- inner_join(original, full,
                   by = c("external_id","counter"))
+
+#!D# To maintain the order of the counter variable; otherwise DFA gives error with the new
+#!D# time variable (e.g., Time steps are not all increasing. Found zero or negative time differences)
+# Order the observations by counter per participant
+data <- data %>%
+  arrange(external_id, counter)
 
 # Reduced dataset (only variables we need: id, affect, profile, day/prompt numbers)
 warnd_ema <- data[, c("external_id", "counter","date", "day_num",
@@ -95,8 +119,8 @@ n_miss_na <- apply(inconsistent[, c(na)], 1, function(x) sum(is.na(x)))
 warnd_na <- inconsistent[n_miss_na != 6, ]
 
 # compute compliance per participant
-compliance_pa <- esmpack::calc.nomiss("external_id", "external_id", warnd_pa)
-compliance_na <- esmpack::calc.nomiss("external_id", "external_id", warnd_na)
+compliance_pa <- esmpack::calc.nomiss(external_id, external_id, warnd_pa)
+compliance_na <- esmpack::calc.nomiss(external_id, external_id, warnd_na)
 
 rm(n_miss_pa, n_miss_na)
 
@@ -107,14 +131,10 @@ warnd_pa_exclude50 <- names(which(compliance_pa < 50))
 warnd_pa_50 <- warnd_pa[!(warnd_pa$external_id %in% warnd_pa_exclude50), ]
 
 # View how many participants are left PA
-length(unique(warnd_pa_50$external_id)) #1107
+length(unique(warnd_pa_50$external_id)) #333
 
-# Create time variable that is increasing pa
-warnd_pa_50 <- warnd_pa_50 %>%
-  arrange(external_id, date, prompt_num) %>%
-  group_by(external_id) %>%
-  mutate(time = row_number()) %>%
-  ungroup()
+# Create time variable that gives the ordering of the measurements, consecutively for PA
+warnd_pa_50$time <- (warnd_pa_50$day_num - 1) * 5 + warnd_pa_50$prompt_num
 
 # Identify participants with less than 50 observations NA
 warnd_na_exclude50 <- names(which(compliance_na < 50))
@@ -123,14 +143,10 @@ warnd_na_exclude50 <- names(which(compliance_na < 50))
 warnd_na_50 <- warnd_na[!(warnd_na$external_id %in% warnd_na_exclude50), ]
 
 # View how many participants are left NA
-length(unique(warnd_na_50$external_id)) #1107
+length(unique(warnd_na_50$external_id)) #333
 
-# Create time variable that is increasing na
-warnd_na_50 <- warnd_na_50 %>%
-  arrange(external_id, date, prompt_num) %>%
-  group_by(external_id) %>%
-  mutate(time = row_number()) %>%
-  ungroup()
+# Create time variable that gives the ordering of the measurements, consecutively for NA
+warnd_na_50$time <- (warnd_na_50$day_num - 1) * 5 + warnd_na_50$prompt_num
 
 rm(warnd_pa_exclude50, warnd_na_exclude50, warnd_pa, warnd_na)
 
@@ -138,11 +154,9 @@ rm(warnd_pa_exclude50, warnd_na_exclude50, warnd_pa, warnd_na)
 warnd_pa_50 <- as.data.frame(warnd_pa_50)
 warnd_na_50 <- as.data.frame(warnd_na_50)
 
-# remove problematic participants PA
-bad_id_pa <- c("s668069082","s430932310")
-warnd_pa_50 <- warnd_pa_50[!(warnd_pa_50$external_id %in% bad_id_pa),]
-# remove problematic 
-bad_id_na <- c("s965160590","s648328364")
+#!D# This NA participant gave the error, "sample covariance matrix is not positive-definite". Only one in all analyses.
+# Remove problematic participant NA
+bad_id_na <- "s367472143"
 warnd_na_50 <- warnd_na_50[!(warnd_na_50$external_id %in% bad_id_na),]
 
 #run dfa function 
@@ -215,8 +229,8 @@ n_miss_na <- apply(invariable[, c(na)], 1, function(x) sum(is.na(x)))
 warnd_na <- invariable[n_miss_na != 6, ]
 
 # compute compliance per participant
-compliance_pa <- esmpack::calc.nomiss("external_id", "external_id", warnd_pa)
-compliance_na <- esmpack::calc.nomiss("external_id", "external_id", warnd_na)
+compliance_pa <- esmpack::calc.nomiss(external_id, external_id, warnd_pa)
+compliance_na <- esmpack::calc.nomiss(external_id, external_id, warnd_na)
 
 rm(n_miss_pa, n_miss_na)
 
@@ -227,14 +241,10 @@ warnd_pa_exclude50 <- names(which(compliance_pa < 50))
 warnd_pa_50 <- warnd_pa[!(warnd_pa$external_id %in% warnd_pa_exclude50), ]
 
 # View how many participants are left PA
-length(unique(warnd_pa_50$external_id)) #1107
+length(unique(warnd_pa_50$external_id)) #339
 
-# Create time variable that is increasing pa
-warnd_pa_50 <- warnd_pa_50 %>%
-  arrange(external_id, date, prompt_num) %>%
-  group_by(external_id) %>%
-  mutate(time = row_number()) %>%
-  ungroup()
+# Create time variable that gives the ordering of the measurements, consecutively for PA
+warnd_pa_50$time <- (warnd_pa_50$day_num - 1) * 5 + warnd_pa_50$prompt_num
 
 # Identify participants with less than 50 observations NA
 warnd_na_exclude50 <- names(which(compliance_na < 50))
@@ -243,14 +253,10 @@ warnd_na_exclude50 <- names(which(compliance_na < 50))
 warnd_na_50 <- warnd_na[!(warnd_na$external_id %in% warnd_na_exclude50), ]
 
 # View how many participants are left NA
-length(unique(warnd_na_50$external_id)) #1107
+length(unique(warnd_na_50$external_id)) #339
 
-# Create time variable that is increasing na
-warnd_na_50 <- warnd_na_50 %>%
-  arrange(external_id, date, prompt_num) %>%
-  group_by(external_id) %>%
-  mutate(time = row_number()) %>%
-  ungroup()
+# Create time variable that gives the ordering of the measurements, consecutively for NA
+warnd_na_50$time <- (warnd_na_50$day_num - 1) * 5 + warnd_na_50$prompt_num
 
 rm(warnd_pa_exclude50, warnd_na_exclude50, warnd_pa, warnd_na)
 
@@ -321,8 +327,8 @@ n_miss_na <- apply(slowRT[, c(na)], 1, function(x) sum(is.na(x)))
 warnd_na <- slowRT[n_miss_na != 6, ]
 
 # compute compliance per participant
-compliance_pa <- esmpack::calc.nomiss("external_id", "external_id", warnd_pa)
-compliance_na <- esmpack::calc.nomiss("external_id", "external_id", warnd_na)
+compliance_pa <- esmpack::calc.nomiss(external_id, external_id, warnd_pa)
+compliance_na <- esmpack::calc.nomiss(external_id, external_id, warnd_na)
 
 rm(n_miss_pa, n_miss_na)
 
@@ -333,14 +339,10 @@ warnd_pa_exclude50 <- names(which(compliance_pa < 50))
 warnd_pa_50 <- warnd_pa[!(warnd_pa$external_id %in% warnd_pa_exclude50), ]
 
 # View how many participants are left PA
-length(unique(warnd_pa_50$external_id)) #1107
+length(unique(warnd_pa_50$external_id)) #365
 
-# Create time variable that is increasing pa
-warnd_pa_50 <- warnd_pa_50 %>%
-  arrange(external_id, date, prompt_num) %>%
-  group_by(external_id) %>%
-  mutate(time = row_number()) %>%
-  ungroup()
+# Create time variable that gives the ordering of the measurements, consecutively for PA
+warnd_pa_50$time <- (warnd_pa_50$day_num - 1) * 5 + warnd_pa_50$prompt_num
 
 # Identify participants with less than 50 observations NA
 warnd_na_exclude50 <- names(which(compliance_na < 50))
@@ -349,14 +351,10 @@ warnd_na_exclude50 <- names(which(compliance_na < 50))
 warnd_na_50 <- warnd_na[!(warnd_na$external_id %in% warnd_na_exclude50), ]
 
 # View how many participants are left NA
-length(unique(warnd_na_50$external_id)) #1107
+length(unique(warnd_na_50$external_id)) #365
 
-# Create time variable that is increasing na
-warnd_na_50 <- warnd_na_50 %>%
-  arrange(external_id, date, prompt_num) %>%
-  group_by(external_id) %>%
-  mutate(time = row_number()) %>%
-  ungroup()
+# Create time variable that gives the ordering of the measurements, consecutively for NA
+warnd_na_50$time <- (warnd_na_50$day_num - 1) * 5 + warnd_na_50$prompt_num
 
 rm(warnd_pa_exclude50, warnd_na_exclude50, warnd_pa, warnd_na)
 
@@ -427,8 +425,8 @@ n_miss_na <- apply(invariable_slowRT[, c(na)], 1, function(x) sum(is.na(x)))
 warnd_na <- invariable_slowRT[n_miss_na != 6, ]
 
 # compute compliance per participant
-compliance_pa <- esmpack::calc.nomiss("external_id", "external_id", warnd_pa)
-compliance_na <- esmpack::calc.nomiss("external_id", "external_id", warnd_na)
+compliance_pa <- esmpack::calc.nomiss(external_id, external_id, warnd_pa)
+compliance_na <- esmpack::calc.nomiss(external_id, external_id, warnd_na)
 
 rm(n_miss_pa, n_miss_na)
 
@@ -439,14 +437,10 @@ warnd_pa_exclude50 <- names(which(compliance_pa < 50))
 warnd_pa_50 <- warnd_pa[!(warnd_pa$external_id %in% warnd_pa_exclude50), ]
 
 # View how many participants are left PA
-length(unique(warnd_pa_50$external_id)) #1107
+length(unique(warnd_pa_50$external_id)) #302
 
-# Create time variable that is increasing pa
-warnd_pa_50 <- warnd_pa_50 %>%
-  arrange(external_id, date, prompt_num) %>%
-  group_by(external_id) %>%
-  mutate(time = row_number()) %>%
-  ungroup()
+# Create time variable that gives the ordering of the measurements, consecutively for PA
+warnd_pa_50$time <- (warnd_pa_50$day_num - 1) * 5 + warnd_pa_50$prompt_num
 
 # Identify participants with less than 50 observations NA
 warnd_na_exclude50 <- names(which(compliance_na < 50))
@@ -455,24 +449,16 @@ warnd_na_exclude50 <- names(which(compliance_na < 50))
 warnd_na_50 <- warnd_na[!(warnd_na$external_id %in% warnd_na_exclude50), ]
 
 # View how many participants are left NA
-length(unique(warnd_na_50$external_id)) #1107
+length(unique(warnd_na_50$external_id)) #302
 
-# Create time variable that is increasing na
-warnd_na_50 <- warnd_na_50 %>%
-  arrange(external_id, date, prompt_num) %>%
-  group_by(external_id) %>%
-  mutate(time = row_number()) %>%
-  ungroup()
+# Create time variable that gives the ordering of the measurements, consecutively for NA
+warnd_na_50$time <- (warnd_na_50$day_num - 1) * 5 + warnd_na_50$prompt_num
 
 rm(warnd_pa_exclude50, warnd_na_exclude50, warnd_pa, warnd_na)
 
 # make sure both are data frame class
 warnd_pa_50 <- as.data.frame(warnd_pa_50)
 warnd_na_50 <- as.data.frame(warnd_na_50)
-
-# remove problematic participants NA
-bad_id_na <- "s658153474"
-warnd_na_50 <- warnd_na_50[!(warnd_na_50$external_id %in% bad_id_na),]
 
 #run dfa function 
 dfa_omega_pa <- esm_dfa_omega(data = warnd_pa_50, idlab = "external_id", timelab = "time", items = pa)
@@ -524,16 +510,18 @@ ggplot(omega_pp_invariable_slowRT, aes(x = omega_pa_invariable_slowRT, y = omega
 
 # See non-convergence numbers for each filtered dataset-----------
 summary(omega_pp_inconsistent)
-sum(complete.cases(omega_pp_inconsistent == TRUE)) #952 complete PA and NA estimates
+sum(complete.cases(omega_pp_inconsistent == TRUE)) #271 complete PA and NA estimates
 
 summary(omega_pp_invariable)
-sum(complete.cases(omega_pp_invariable == TRUE)) #1091 complete PA and NA estimates
+sum(complete.cases(omega_pp_invariable == TRUE)) #326 complete PA and NA estimates
 
 summary(omega_pp_slowRT)
-sum(complete.cases(omega_pp_slowRT == TRUE)) #1093 complete PA and NA estimates
+sum(complete.cases(omega_pp_slowRT == TRUE)) #349 complete PA and NA estimates
 
+options(scipen = 999) # avoid scientific notation for summary
 summary(omega_pp_invariable_slowRT) 
-sum(complete.cases(omega_pp_invariable_slowRT == TRUE)) #1089 complete PA and NA estimates
+sum(complete.cases(omega_pp_invariable_slowRT == TRUE)) #298 complete PA and NA estimates
+options(scipen = 0) # back to default
 
 # Merge each of the 4 datasets, also with the main one-------
 
@@ -541,14 +529,15 @@ sum(complete.cases(omega_pp_invariable_slowRT == TRUE)) #1089 complete PA and NA
 complete <- readRDS("complete.RDS")
 
 # Merge them one by one
+#!D# Keep all participants, even those not present in some datasets
 complete_inc <- merge(complete, omega_pp_inconsistent,
-                      by = "external_id")
+                      by = "external_id", all = TRUE)
 complete_inc_inv <- merge(complete_inc, omega_pp_invariable,
-                          by = "external_id")
+                          by = "external_id", all = TRUE)
 complete_inc_inv_slowRT <- merge(complete_inc_inv, omega_pp_slowRT,
-                      by = "external_id")
+                      by = "external_id", all = TRUE)
 complete_all <- merge(complete_inc_inv_slowRT, omega_pp_invariable_slowRT,
-                                 by = "external_id")
+                                 by = "external_id", all = TRUE)
 
 # Save RDS
 saveRDS(complete_all, "complete_all.RDS")
@@ -662,6 +651,11 @@ delta_long$construct <- factor(
   delta_long$construct,
   levels = c("PA", "NA"))
 
+# Order profile-filtered datasets for consistency
+delta_long$profile <- factor(
+  delta_long$profile,
+  levels = c("Inconsistent", "Invariable", "Slow RT", "Invariable and Slow RT"))
+
 # Make boxplot
 ggplot(delta_long,
        aes(x = profile,
@@ -678,12 +672,5 @@ ggplot(delta_long,
     fill = "Construct") +
   scale_fill_manual(values = c("lightgoldenrod1","lightblue4")) +
   theme_minimal(base_size = 14)
-
-
-
-
-
-
-
 
 # Next you can go to demographics_compliance script for basic sample descriptives.
