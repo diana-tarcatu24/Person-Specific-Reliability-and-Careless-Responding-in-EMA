@@ -2,33 +2,21 @@
 # and performs correlational analyses between reliability and class membership
 
 # Load packages-----
-library(tidyr)
-library(dplyr)
-library(ggplot2)
+if (!require(pacman)) {install.packages("pacman")}
+pacman::p_load("dplyr","tidyr","ggplot2","readxl")
 
 # Plot distribution of CR indices across level-1 profiles-------
-
-# Manually input values from Excel file where necessary LatentGOLD output is organized and visualized
 #!# Unclear comment. I do not understand what is going on here or where these numbers
 #!# come from.
 #!# If this comes from the file fits_LPA.xlsx, you could have copied the relevant
 #!# table into a new sheet and load only that sheet into R, or copy them into a 
 #!# new excel file, csv, txt, or dat file and load that file into R.
 #!# To directly read Excel files, you can use, for example, the package readxl,
-#!# which allows you to read just one sheet in the workbook with read_excel(). 
-assessment_sd <- c(-0.26,0.00,0.60,-0.24)
-maha_dist <- c(-0.12,0.88,-0.74,-0.18)
-robust_pca <- c(-0.28,0.94,-0.57,-0.09)
-antonym <- c(-0.05,0.19,-0.12,-0.04)
-rt <- c(-0.25,0.04,-0.24,1.26)
-longstring <- c(-0.31,-0.54,0.74,0.92)
-mode <- c(-0.38,-0.72,1.15,0.79)
-
-# Define profile labels
-profile <- c("Careful", "Inconsistent", "Invariable", "Slow RT")
-
-# Create complete frame with the necessary variables
-indices_centred <- data.frame(profile,assessment_sd,maha_dist,robust_pca,antonym,rt,longstring,mode)
+#!# which allows you to read just one sheet in the workbook with read_excel().
+#!D# Now I load all the numbers directly from the excel file
+# Load the table containing the level-1 profile means of each CR index (fits_lpa.xlsx)
+indices_centred <- read_excel("lpa/fits_lpa.xlsx",
+                              sheet = "Indices_per_profile_centered")
 
 # Long format for plotting
 indices_long <-indices_centred %>%
@@ -54,16 +42,18 @@ ggplot(indices_long,
            position = position_dodge(width = 0.9),
            color = "white") +
   scale_x_discrete(expand = expansion(add = 0.8)) +
-  geom_vline(xintercept = c(1.5, 2.5, 3.5), linetype = "dashed", color = "grey20") +
+  geom_vline(xintercept = c(1.5, 2.5, 3.5), linetype = "dashed", color = "grey26") +
   scale_fill_manual(values = c("darkslategray1", "cadetblue3", "deepskyblue4", "olivedrab", 
                                "palegreen3", "seagreen1", "snow4")) +
   theme_minimal(base_size = 14)
+
+rm(indices_centred, indices_long)
 
 # Extract level-2 class membership from LatentGOLD output-----
 # Load LatentGold model 4 output 
 ml_lpa <- read.table("lpa/Model4.txt", header = TRUE, sep = "", dec = ".")
 
-# Load final completeset
+# Load final complete set
 final <- readRDS("cr_rel.RDS")
 
 # Only keep the class membership per person
@@ -72,10 +62,10 @@ class_belong <-tapply(ml_lpa$Modal, ml_lpa$external_id, mean)
 # Convert to complete frame 
 class_pp <- data.frame(names(class_belong), class_belong)
 
-# Change ID column name to match other completeframes
+# Change ID column name to match other complete frames
 colnames(class_pp)[1] <- "external_id"
 
-# Merge with the completeset, keep all participants with all = TRUE
+# Merge with the complete set, keep all participants with all = TRUE
 complete <- merge(final, class_pp, by = "external_id", all = TRUE)
 
 # Save complete file
@@ -94,40 +84,27 @@ complete$class_label <- factor(
   labels = c("Careful Responders", "Inconsistent Responders", 
              "Mixed Responders", "Invariable Responders"))
 
-# Create summary table with frequencies for Level-2 classes
-class_freq <- complete %>%
-  count(class_label) %>%
-  mutate(
-    percent = round(100 * n / sum(n), 1),
-    label = paste0(percent, "%"))
-
-# Plot the frequencies of Level-2 classes (optional, not included in the manuscript)
-ggplot(class_freq, aes(x = factor(class_label), y = n, fill = factor(class_label))) +
-  geom_bar(stat = "identity") +
-  geom_text(aes(label = label), col = "darkolivegreen", vjust = -0.5, size = 5) +
-  scale_y_continuous(limits = c(0,800)) +
-  labs(
-    x = "Class",
-    y = "Frequency",
-    title = "Frequency of ML-LPA Level-2 Classes") +
-  theme_minimal(base_size = 14)+
-  theme(legend.position = "none")
-
 # Perform ML-LPA x DFA correlational analyses --------------------------
 
-# Distribution of profiles across classes; add the variables manually from latentGOLD
-# Create completeframe
+# Distribution of profiles across classes
+classes_profiles <- read_excel("lpa/fits_lpa.xlsx",
+                              sheet = "Profiles_per_class")
+
 #!# If these numbers come from the xlsx file, same as previous comment,
 #!# you could have copy them into a new sheet or a new file and load that instead.
-classes_profiles <- data.frame( Profile = factor(rep(c("Careful", "Inconsistent", "Invariable", "Slow RT"),2),
-                                                 levels = c("Careful", "Inconsistent", "Invariable", "Slow RT")),
-                                Probability = c(0.6209,0.1997,0.1279,0.0515, # Class 1
-                                                0.3911,0.4657,0.0552,0.088, # Class 2
-                                                0.2583,0.2442,0.2303,0.2673, # Class 3
-                                                0.2226,0.1527,0.5455,0.0791), # Class 4
-                                
-                                Class = rep(c("Careful Responders", "Inconsistent Responders", 
-                                              "Mixed Responders", "Invariable Responders"), each = 4))
+#!D# Done!
+# Long format
+classes_profiles <- classes_profiles %>%
+  pivot_longer(
+    cols = -Class,
+    names_to = "Profile",
+    values_to = "Probability")
+
+# Set the profiles and classes
+classes_profiles$Profile <- factor(classes_profiles$Profile,
+                                   levels = c("Careful", "Inconsistent", "Invariable", "Slow RT"))
+classes_profiles$Class <- factor(classes_profiles$Class,levels = c("Careful Responders", "Inconsistent Responders", 
+                                              "Mixed Responders", "Invariable Responders"))
 
 # Plot distributions using line graphs
 ggplot(classes_profiles, aes(x = Profile, y = Probability, group = Class, 
@@ -146,7 +123,8 @@ ggplot(classes_profiles, aes(x = Profile, y = Probability, group = Class,
   theme_minimal(base_size = 14)
 
 # Remove NAs for plotting the boxplots
-complete <- na.omit(complete)
+complete <- complete %>%
+  filter(!is.na(class_belong))
 
 # Correlate class belongingness with omegas
 cor_test_pa <- cor.test(as.numeric(complete$class_label),
@@ -189,10 +167,5 @@ ggplot(complete, aes(x = class_label, y = omega_na, fill = class_label, color = 
            label = annot_text_na, size = 5) +
   theme_minimal(base_size = 14)+
   theme(legend.position = "none")
-
-
-
-
-
 
 # Next go to sensitivity_analysis.
