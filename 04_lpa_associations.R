@@ -6,16 +6,8 @@ if (!require(pacman)) {install.packages("pacman")}
 pacman::p_load("dplyr","tidyr","ggplot2","readxl")
 
 # Plot distribution of CR indices across level-1 profiles-------
-#!# Unclear comment. I do not understand what is going on here or where these numbers
-#!# come from.
-#!# If this comes from the file fits_LPA.xlsx, you could have copied the relevant
-#!# table into a new sheet and load only that sheet into R, or copy them into a 
-#!# new excel file, csv, txt, or dat file and load that file into R.
-#!# To directly read Excel files, you can use, for example, the package readxl,
-#!# which allows you to read just one sheet in the workbook with read_excel().
-#!D# Now I load all the numbers directly from the excel file
-# Load the table containing the level-1 profile means of each CR index (fits_lpa.xlsx)
-indices_centred <- read_excel("lpa/fits_lpa.xlsx",
+# Load the table containing the level-1 profile means of each CR index (fits_LPA.xlsx)
+indices_centred <- read_excel("lpa/fits_LPA.xlsx",
                               sheet = "Indices_per_profile_centered")
 
 # Long format for plotting
@@ -69,7 +61,6 @@ colnames(class_pp)[1] <- "external_id"
 complete <- merge(final, class_pp, by = "external_id", all = TRUE)
 
 # Save complete file
-#!# This one matches!!!
 saveRDS(complete, "complete.RDS")
 
 # See how many belong to which class
@@ -87,12 +78,9 @@ complete$class_label <- factor(
 # Perform ML-LPA x DFA correlational analyses --------------------------
 
 # Distribution of profiles across classes
-classes_profiles <- read_excel("lpa/fits_lpa.xlsx",
+classes_profiles <- read_excel("lpa/fits_LPA.xlsx",
                               sheet = "Profiles_per_class")
 
-#!# If these numbers come from the xlsx file, same as previous comment,
-#!# you could have copy them into a new sheet or a new file and load that instead.
-#!D# Done!
 # Long format
 classes_profiles <- classes_profiles %>%
   pivot_longer(

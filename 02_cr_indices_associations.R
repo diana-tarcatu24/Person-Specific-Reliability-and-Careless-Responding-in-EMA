@@ -7,7 +7,6 @@
 # Load the necessary packages
 if (!require(pacman)) {install.packages("pacman")}
 pacman::p_load("dplyr")
-#!D# Less packages because of removed plots.
 
 # # Descriptives of each CR single index at the occasion level----------------------
 # Load CR single indices (per occasion)
@@ -17,18 +16,9 @@ indices <- c("assessment_sd", "mahalanobis_dist", "robustpca_dist",
              "anto_violations", "average_response_time", "sd_response_time",
              "longstring_count", "mode_count")
 
-#!D# Get rid of plot; descriptives instead for the manuscript.
-
 summary(df_indices)
 
 # For antonym violation, which is binary check if there is zero-variance
-#!# Why using sapply for this? why not simply:
-#!# var(df_indices$anto_violations, na.rm = TRUE) == 0
-#!# Unless you wanted to check this per person, in which case you needed tapply().
-#!D# I copy pasted this from Leonie's script, it is framed as checking non-zero variance
-#!D# for the antonym violations, which are harder to check because they're binary.
-#!D# But because it is not framed as "per person", we can keep it with var() I think.
-#sapply(df_indices["anto_violations"], function(x) var(x, na.rm = TRUE) == 0)
 var(df_indices$anto_violations, na.rm = TRUE) == 0
 
 # Check how many antonym violations are present
@@ -64,24 +54,16 @@ final <- merge(indices_pp_mean, wp_rel, by = "external_id", all = TRUE)
 summary(final)
 
 # Save file
-#!# Somehow, this does not match. I ran all the previous code, loading the
-#!# RDS files that you saved and loaded cr_rel.RDS in a different object.
-#!# Differences are in mode_mean, longstring_mean, and omega_pa. 
 saveRDS(final, "cr_rel.RDS")
-
-#!D# Remove plots, keep descriptives
 
 # Correlate CR indices with DFA omegas----------
 # See correlation matrix for all variables
-#!D# Updated to see p-values too
 cor_matrix <- Hmisc::rcorr(as.matrix(final[,-which(names(final) == "external_id")]),
                         type = "pearson")
 
 # view correlation matrix and p-value matrix
 round(cor_matrix$r, digits = 2)
 round(cor_matrix$P, digits = 3)
-
-#!D# Remove plots because we turn them to table in the manuscript
 
 # Prepare CR indices for input in LatentGOLD to perform the ML-LPA-------
 
@@ -92,11 +74,7 @@ df_indices <- df_indices[complete.cases(df_indices),]
 length(unique(df_indices$external_id)) #1107
 
 # Save data in dat format
-#!# The saved data in indices_unstandardized.dat does not match df_indices when
-#!# created with this script.
-write.table(df_indices, file="lpa/indices_unstandardized.dat", sep=" ", quote=FALSE, row.names = FALSE)
-#!D# To test if indices unstandardized matches, load as test <- read.table("lpa/indices_unstandardized.dat", sep = " ", header = TRUE)
-#!D# The only differences that might show when loading are string class instead of numeric 
+write.table(df_indices, file="lpa/indices_unstandardized.dat", sep=",", quote=FALSE, row.names = FALSE)
 
 # Next perform the ML-LPA in LatentGOLD using the syntax file ML_LPA_syntax and save results of Model 4.----
 # If you want to just load the ML-LPA already without estimating yourself, next go to script lpa_associations to plot level-1 profiles
