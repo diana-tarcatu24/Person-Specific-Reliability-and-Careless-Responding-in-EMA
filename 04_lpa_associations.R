@@ -114,15 +114,6 @@ ggplot(classes_profiles, aes(x = Profile, y = Probability, group = Class,
 complete <- complete %>%
   filter(!is.na(class_belong))
 
-# Correlate class belongingness with omegas
-cor_test_pa <- cor.test(as.numeric(complete$class_label),
-                        complete$omega_pa)
-cor_test_pa
-
-annot_text_pa <- paste0("r = ",
-                        round(cor_test_pa$estimate, 3),
-                        ", p = ", signif(cor_test_pa$p.value, 2))
-
 # Plot to visualize relationship between level-2 class belongingness and omega for PA and NA
 ggplot(complete, aes(x = class_label, y = omega_pa, fill = class_label, color = class_label)) +
   geom_boxplot(color = "black") +
@@ -131,18 +122,8 @@ ggplot(complete, aes(x = class_label, y = omega_pa, fill = class_label, color = 
     x = "ML-LPA Class",
     y = expression(omega["PA"]^w),
     title = expression("ML-LPA Class vs. " ~ omega[PA])) +
-  annotate("text",x = 1,y = 1.1,
-           label = annot_text_pa, size = 5) +
   theme_minimal(base_size = 14)+
   theme(legend.position = "none")
-
-cor_test_na <- cor.test(as.numeric(complete$class_label),
-                        complete$omega_na)
-cor_test_na
-
-annot_text_na <- paste0("r = ",
-                        round(cor_test_na$estimate, 3),
-                        ", p = ", signif(cor_test_na$p.value, 2))
 
 ggplot(complete, aes(x = class_label, y = omega_na, fill = class_label, color = class_label)) +
   geom_boxplot(color = "black") +
@@ -151,8 +132,6 @@ ggplot(complete, aes(x = class_label, y = omega_na, fill = class_label, color = 
     x = "ML-LPA Class",
     y = expression(omega["NA"]^w),
     title = expression("ML-LPA Class vs. " ~ omega["NA"])) +
-  annotate("text",x = 1,y = 1.1,
-           label = annot_text_na, size = 5) +
   theme_minimal(base_size = 14)+
   theme(legend.position = "none")
 

@@ -6,8 +6,23 @@ library(dplyr)
 # Sample descriptives------------
 warnd <- read.csv("data/WARND_stage2_c1234_trainingset_around_30min_v2025_11_10.csv", sep = ",")
 
+warnd <- warnd |> 
+  filter(!is.na(counter))
+
+# Select only relevant affect items
+affect_items <- c("sad_d", "stressed_d", 
+                  "overwhelm_d", "nervous_d", "ruminate_d", 
+                  "irritable_d", "cheerful_d", 
+                  "motivated_d", "relaxed_d")
+
+warnd_ema <- warnd[, c("external_id", affect_items)]
+
+# Remove rows with complete missingness for the used (affect) items
+warnd_ema <- warnd_ema |>
+  filter(!if_all(all_of(affect_items), is.na))
+
 # Select only IDs, each one row
-data <- warnd %>%
+data <- warnd_ema %>%
   distinct(external_id)
 
 # load stage 1 data for demographics
@@ -29,21 +44,6 @@ table(demo$nationality)
 
 # compliance for the affect items for all participants ###------
 
-warnd <- warnd |> 
-  filter(!is.na(counter))
-
-# Select only relevant affect items
-affect_items <- c("sad_d", "stressed_d", 
-                  "overwhelm_d", "nervous_d", "ruminate_d", 
-                  "irritable_d", "cheerful_d", 
-                  "motivated_d", "relaxed_d")
-
-warnd_ema <- warnd[, c("external_id", affect_items)]
-
-# Remove rows with complete missingness for the used (affect) items
-warnd_ema <- warnd_ema |>
-  filter(!if_all(all_of(affect_items), is.na))
-
 # Compute compliance
 
 compliance_ema  <- esmpack::calc.nomiss(external_id, external_id, warnd_ema)
@@ -52,7 +52,7 @@ compliance_ema  <- esmpack::calc.nomiss(external_id, external_id, warnd_ema)
 table(compliance_ema)
 
 summary(compliance_ema)
-# New compliance:
+# Compliance:
 # Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
 # 1.0    96.0   190.0   177.8   258.0   338.0 
 
