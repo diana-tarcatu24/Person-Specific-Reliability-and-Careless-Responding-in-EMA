@@ -1,5 +1,5 @@
 # Thesis
-This repository contains the R scripts and LatentGOLD syntax used for the analyses in the manuscript “Person-Specific Reliability and Careless Responding in Ecological Momentary Assessment (EMA): A Person-Centered Perspective”.
+This repository contains the R scripts and LatentGOLD syntax used for the analyses in the manuscript “Unraveling the Link Between Person-Level Careless Responding and Reliability in Ecological Momentary Assessment: Weak Associations in the WARN-D Data”.
 
 The analyses consist of:
 -Estimation of careless responding (CR) single indices and their aggregation to the person level;
