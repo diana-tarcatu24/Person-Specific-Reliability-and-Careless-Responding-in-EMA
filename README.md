@@ -1,4 +1,3 @@
-# Thesis
 This repository contains the R scripts and LatentGOLD syntax used for the analyses in the manuscript “Unraveling the Link Between Person-Level Careless Responding and Reliability in Ecological Momentary Assessment: Weak Associations in the WARN-D Data”.
 
 The analyses consist of:
